@@ -7,6 +7,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm prisma generate
 RUN pnpm nx run-many -t build -p api web --configuration=production
 
 FROM node:24-alpine

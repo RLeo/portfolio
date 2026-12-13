@@ -50,3 +50,12 @@ Thumbs.db
 __screenshots__/
 vitest.config.*.timestamp*
 .vitest
+
+# prisma
+/generated/prisma
+/apps/api/src/generated
+
+# Environment variables
+*.env
+.env.*
+!.env.example

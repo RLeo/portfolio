@@ -6,5 +6,11 @@ const { version } = require('../node_modules/@prisma/client/package.json');
 const file = 'dist/apps/api/package.json';
 
 const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-pkg.dependencies = { ...pkg.dependencies, '@prisma/client': version };
+const installed = (name) => require(`../node_modules/${name}/package.json`).version;
+pkg.dependencies = {
+  ...pkg.dependencies,
+  '@prisma/client': version,
+  prisma: installed('prisma'),
+  dotenv: installed('dotenv'),
+};
 fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');

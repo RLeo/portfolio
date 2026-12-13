@@ -16,6 +16,7 @@ Full-Stack-Projekt in TypeScript: Angular-Frontend, NestJS-Backend und eine geme
 - **Backend (`apps/api`):** NestJS, Jest, liefert zusätzlich den Angular-Build aus (`@nestjs/serve-static`)
 - **Gemeinsame Bibliothek (`libs/shared`):** Typen und Modelle, Import über `@portfolio/shared`
 - **CI/CD:** GitHub Actions, Docker (Multi-Stage-Build), GitHub Container Registry (GHCR)
+- **Datenbank:** PostgreSQL 17, Zugriff über Prisma ORM (Version 7) mit pg-Adapter
 - **Betrieb:** Docker in einer Proxmox-VM, Reverse Proxy mit HTTPS, automatische Updates per Watchtower
 
 ## Projektstruktur
@@ -26,9 +27,12 @@ apps/
   api/        NestJS-Backend
 libs/
   shared/     gemeinsame TypeScript-Typen
+prisma/       Datenbankschema (Prisma)
 .github/
   workflows/  CI/CD-Pipeline
-Dockerfile    Multi-Stage-Build für beide Apps in einem Image
+compose.dev.yaml  PostgreSQL für die Entwicklung
+Dockerfile    Multi-Stage-Build für beide Apps in einem 
+Image
 ```
 
 ## Bisherige Schritte
@@ -43,4 +47,9 @@ Dockerfile    Multi-Stage-Build für beide Apps in einem Image
 - [x] GitHub-Actions-Workflow: Lint, Test, Build, danach Docker-Image nach GHCR
 - [x] Proxmox-VM mit Docker, Reverse Proxy und Watchtower vorbereitet
 - [x] Anwendung läuft per HTTPS im lokalen Netz
-- [ ] Automatischen Deploy-Kreislauf (Push → Image → Watchtower) mit einer sichtbaren Änderung bestätigen
+- [x] Automatischen Deploy-Kreislauf (Push → Image → Watchtower) mit einer sichtbaren Änderung bestätigt
+- [x] PostgreSQL als Container neben der Anwendung auf dem Server eingerichtet
+- [x] Prisma ORM 7 mit PostgreSQL-Adapter im Backend eingebunden (Schema vorerst ohne Tabellen)
+- [x] Generierter Prisma-Client im Backend, Erzeugung per `prisma generate` in CI und Docker-Build
+- [x] Health-Endpunkt `GET /api/health` prüft die Datenbankverbindung
+- [x] Docker-Compose-Datei für eine lokale Entwicklungsdatenbank

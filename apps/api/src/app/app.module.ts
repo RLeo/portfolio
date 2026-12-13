@@ -3,6 +3,8 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'node:path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
@@ -11,7 +13,7 @@ import { AppService } from './app.service';
       exclude: ['/api/{*path}'],
     }),
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [AppController, HealthController],
+  providers: [AppService, PrismaService],
 })
 export class AppModule { }

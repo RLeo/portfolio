@@ -57,7 +57,9 @@ Image
 - [x] Datenbankmigrationen laufen beim Containerstart (`prisma migrate deploy`)
 - [x] Shutdown-Hooks, damit der Container sauber beendet wird
 - [x] Erster Admin-Benutzer wird beim Start angelegt, solange noch kein Benutzer existiert
+- [x] API-Endpunkte für Anmelden, Abmelden und angemeldeten Benutzer (`/api/auth/*`) mit Session-Cookie
 
 ## Nächste Schritte
  
-- [ ] Anmelden und Abmelden mit Session-Cookie
+- [ ] Login-Seite in Angular
+- [ ] Mehrsprachigkeit im Frontend

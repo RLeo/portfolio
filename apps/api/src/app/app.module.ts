@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaService } from './prisma/prisma.service';
 import { HealthController } from './health/health.controller';
+import { AdminBootstrapService } from './users/admin-bootstrap.service';
 
 @Module({
   imports: [
@@ -14,6 +15,6 @@ import { HealthController } from './health/health.controller';
     }),
   ],
   controllers: [AppController, HealthController],
-  providers: [AppService, PrismaService],
+  providers: [AppService, PrismaService, AdminBootstrapService],
 })
 export class AppModule { }

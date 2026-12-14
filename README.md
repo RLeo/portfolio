@@ -53,3 +53,11 @@ Image
 - [x] Generierter Prisma-Client im Backend, Erzeugung per `prisma generate` in CI und Docker-Build
 - [x] Health-Endpunkt `GET /api/health` prüft die Datenbankverbindung
 - [x] Docker-Compose-Datei für eine lokale Entwicklungsdatenbank
+- [x] Datenbankschema für die Benutzerverwaltung (`users`, `sessions`)
+- [x] Datenbankmigrationen laufen beim Containerstart (`prisma migrate deploy`)
+- [x] Shutdown-Hooks, damit der Container sauber beendet wird
+- [x] Erster Admin-Benutzer wird beim Start angelegt, solange noch kein Benutzer existiert
+
+## Nächste Schritte
+ 
+- [ ] Anmelden und Abmelden mit Session-Cookie

@@ -2,13 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>web</title>
+    <title>Portfolio</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      // Apply a manually chosen theme before the app loads to avoid flickering.
+      (function () {
+        const cookies = document.cookie.split('; ');
+        const themeCookie = cookies.find((cookie) => cookie.startsWith('theme='));
+        const theme = themeCookie?.slice('theme='.length);
+
+        // "system" needs no attribute, the CSS then follows the OS setting.
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      })();
+    </script>
   </head>
   <body>
-    <h3>Welcome to web!</h3>
     <app-root></app-root>
   </body>
 </html>

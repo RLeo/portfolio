@@ -1,0 +1,29 @@
+<header>
+  <span class="brand">Portfolio</span>
+
+  <div class="settings">
+    <label>
+      <span i18n="@@languageLabel">Language</span>
+      <select name="language" (change)="onLanguageChange($event)">
+        @for (code of languages; track code) {
+          <option [value]="code" [selected]="code === language.language" [attr.lang]="code">
+            {{ languageNames[code] }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label>
+      <span i18n="@@themeLabel">Theme</span>
+      <select name="theme" (change)="onThemeChange($event)">
+        <option value="system" [selected]="theme.theme() === 'system'" i18n="@@themeSystem">
+          System
+        </option>
+        <option value="light" [selected]="theme.theme() === 'light'" i18n="@@themeLight">
+          Light
+        </option>
+        <option value="dark" [selected]="theme.theme() === 'dark'" i18n="@@themeDark">Dark</option>
+      </select>
+    </label>
+  </div>
+</header>

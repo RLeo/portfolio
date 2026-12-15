@@ -69,6 +69,7 @@ Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deuts
 - [x] API-Endpunkte für Anmelden, Abmelden und angemeldeten Benutzer (`/api/auth/*`) mit Session-Cookie
 - [x] Angular i18n eingerichtet (ein Build, Übersetzungen werden beim Start geladen)
 - [x] Logik für Sprach- und Theme-Einstellung
+- [x] Header mit Auswahl für Sprache und Theme, helles und dunkles Farbschema
 
 ## Nächste Schritte
 

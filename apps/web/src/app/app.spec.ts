@@ -1,20 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
-import { NxWelcome } from './nx-welcome';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App, NxWelcome],
-    }).compileComponents();
-  });
-
-  it('should render title', async () => {
+  it('moves the focus to the content with the skip link', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain(
-      'Welcome web'
-    );
+    const element = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(element); // focus() needs an attached element
+
+    element.querySelector<HTMLAnchorElement>('.skip-link')?.click();
+
+    expect(document.activeElement).toBe(element.querySelector('main'));
+    element.remove();
   });
 });

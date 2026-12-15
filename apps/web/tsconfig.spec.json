@@ -4,7 +4,8 @@
     "outDir": "../../dist/out-tsc",
     "types": [
       "vitest/globals", 
-      "@angular/localize"
+      "@angular/localize", 
+      "node"
     ]
   },
   "include": [

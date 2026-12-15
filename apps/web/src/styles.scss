@@ -1,1 +1,47 @@
-/* You can add global styles to this file, and also import other style files */
+// light-dark(a, b) picks a value based on color-scheme.
+// "light dark" means: follow the OS setting.
+:root {
+  color-scheme: light dark;
+
+  --color-background: light-dark(#ffffff, #14171c);
+  --color-surface: light-dark(#f1f4f8, #1e232b);
+  --color-text: light-dark(#18202b, #e8ebf0);
+  --color-border: light-dark(#697586, #8b95a5);
+  --color-focus: light-dark(#0b57d0, #8ab4f8);
+}
+
+// A manual choice (set by ThemeService) overrides the OS setting.
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+// Only visible when focused with the keyboard.
+.skip-link {
+  position: absolute;
+  left: -100vw;
+  padding: 0.5rem 1rem;
+  background: var(--color-background);
+  color: var(--color-text);
+
+  &:focus {
+    left: 0.5rem;
+    top: 0.5rem;
+  }
+}

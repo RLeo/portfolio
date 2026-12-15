@@ -1,2 +1,7 @@
-<app-nx-welcome></app-nx-welcome>
-<router-outlet></router-outlet>
+<a class="skip-link" href="#main" (click)="skipToContent($event, main)" i18n="@@skipToContent">
+  Skip to content
+</a>
+<app-header />
+<main #main id="main" tabindex="-1">
+  <router-outlet />
+</main>

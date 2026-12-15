@@ -12,7 +12,7 @@ Full-Stack-Projekt in TypeScript: Angular-Frontend, NestJS-Backend und eine geme
 ## Tech-Stack
 
 - **Monorepo:** Nx mit pnpm
-- **Frontend (`apps/web`):** Angular, SCSS, esbuild, Vitest (Unit-Tests), Playwright (E2E), ESLint
+- **Frontend (`apps/web`):** Angular, Angular i18n (`@angular/localize`), SCSS, esbuild, Vitest (Unit-Tests), Playwright (E2E, noch einzurichten), ESLint
 - **Backend (`apps/api`):** NestJS, Jest, liefert zusätzlich den Angular-Build aus (`@nestjs/serve-static`)
 - **Gemeinsame Bibliothek (`libs/shared`):** Typen und Modelle, Import über `@portfolio/shared`
 - **CI/CD:** GitHub Actions, Docker (Multi-Stage-Build), GitHub Container Registry (GHCR)
@@ -31,9 +31,18 @@ prisma/       Datenbankschema (Prisma)
 .github/
   workflows/  CI/CD-Pipeline
 compose.dev.yaml  PostgreSQL für die Entwicklung
-Dockerfile    Multi-Stage-Build für beide Apps in einem 
-Image
+Dockerfile    Multi-Stage-Build für beide Apps in einem Image
 ```
+
+## Sprache und Theme
+
+Für beide Einstellungen gilt diese Rangfolge:
+
+1. Manuelle Wahl in diesem Browser (Cookie)
+2. Einstellung im Benutzerkonto (noch nicht umgesetzt)
+3. Vorgabe von Browser bzw. Betriebssystem
+
+Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deutschen Texte in `apps/web/public/i18n/de.json`. Die App lädt sie beim Start, ein Sprachwechsel lädt die Seite neu.
 
 ## Bisherige Schritte
 
@@ -58,8 +67,13 @@ Image
 - [x] Shutdown-Hooks, damit der Container sauber beendet wird
 - [x] Erster Admin-Benutzer wird beim Start angelegt, solange noch kein Benutzer existiert
 - [x] API-Endpunkte für Anmelden, Abmelden und angemeldeten Benutzer (`/api/auth/*`) mit Session-Cookie
+- [x] Angular i18n eingerichtet (ein Build, Übersetzungen werden beim Start geladen)
+- [x] Logik für Sprach- und Theme-Einstellung
 
 ## Nächste Schritte
- 
+
+- [ ] Header mit Auswahl für Sprache und Theme, helles und dunkles Farbschema
 - [ ] Login-Seite in Angular
-- [ ] Mehrsprachigkeit im Frontend
+- [ ] Sprache und Theme im Benutzerkonto speichern
+- [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt
+- [ ] E2E-Tests mit Playwright ausprobieren

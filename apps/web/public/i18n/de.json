@@ -1,0 +1,11 @@
+{
+  "locale": "de",
+  "translations": {
+    "skipToContent": "Zum Inhalt springen",
+    "languageLabel": "Sprache",
+    "themeLabel": "Design",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel"
+  }
+}

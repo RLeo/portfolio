@@ -25,7 +25,8 @@
         ],
         "styles": [
           "apps/web/src/styles.scss"
-        ]
+        ],
+        "polyfills": ["@angular/localize/init"]
       },
       "configurations": {
         "production": {

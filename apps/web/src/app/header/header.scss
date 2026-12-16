@@ -14,6 +14,19 @@ header {
   font-weight: 700;
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+a {
+  color: var(--color-text);
+
+  &.active {
+    font-weight: 700;
+  }
+}
+
 .settings {
   display: flex;
   flex-wrap: wrap;

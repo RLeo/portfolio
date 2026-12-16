@@ -1,6 +1,26 @@
 <header>
   <span class="brand">Portfolio</span>
 
+  @if (auth.user()) {
+    <nav aria-label="Main navigation" i18n-aria-label="@@mainNavigation">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        i18n="@@navHome"
+        >Home</a
+      >
+      <a
+        routerLink="/profile"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        i18n="@@navProfile"
+        >Profile</a
+      >
+    </nav>
+  }
+
   <div class="settings">
     <label>
       <span i18n="@@languageLabel">Language</span>

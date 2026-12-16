@@ -1,4 +1,7 @@
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { RELOAD_PAGE } from '../core/language.service';
 import { Header } from './header';
 
@@ -8,10 +11,18 @@ describe('Header', () => {
     document.cookie = 'theme=; path=/; max-age=0';
   };
   const reload = vi.fn();
+  const user = signal<{ displayName: string } | null>(null);
 
   beforeEach(() => {
     clearCookies();
-    TestBed.configureTestingModule({ providers: [{ provide: RELOAD_PAGE, useValue: reload }] });
+    user.set(null);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RELOAD_PAGE, useValue: reload },
+        { provide: AuthService, useValue: { user } },
+        provideRouter([]),
+      ],
+    });
   });
 
   afterEach(() => {
@@ -55,6 +66,16 @@ describe('Header', () => {
 
     await choose('theme', 'system');
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  });
+
+  it('shows the navigation only to logged-in users', async () => {
+    const { element } = await render();
+    expect(element.querySelector('nav')).toBeNull();
+
+    user.set({ displayName: 'Ada' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(element.querySelector('a[href="/profile"]')).not.toBeNull();
   });
 
   it('labels both selects', async () => {

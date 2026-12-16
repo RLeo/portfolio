@@ -1,14 +1,18 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { LanguageService } from '../core/language.service';
 import { LANGUAGES, Language } from '../core/languages';
 import { THEMES, Theme, ThemeService } from '../core/theme.service';
 
 @Component({
   selector: 'app-header',
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })
 export class Header {
+  protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
   protected readonly theme = inject(ThemeService);
 

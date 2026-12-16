@@ -1,0 +1,90 @@
+<h1 #heading tabindex="-1" i18n="@@profileHeading">Profile</h1>
+
+<dl>
+  <dt i18n="@@nameLabel">Name</dt>
+  <dd>{{ auth.user()?.displayName }}</dd>
+  <dt i18n="@@emailLabel">Email</dt>
+  <dd>{{ auth.user()?.email }}</dd>
+</dl>
+
+<h2 i18n="@@changePasswordHeading">Change password</h2>
+
+<form novalidate (submit)="onSubmit($event)">
+  <p class="form-error" role="alert">{{ error() }}</p>
+
+  <!-- Tells password managers which account the new password belongs to. -->
+  <input type="email" autocomplete="username" [value]="auth.user()?.email" hidden />
+
+  @let currentInvalid = passwordForm.current().touched() && passwordForm.current().invalid();
+  <div class="field">
+    <label for="current-password" i18n="@@currentPasswordLabel">Current password</label>
+    <input
+      id="current-password"
+      type="password"
+      autocomplete="current-password"
+      [formField]="passwordForm.current"
+      [attr.aria-invalid]="currentInvalid"
+      [attr.aria-describedby]="currentInvalid ? 'current-password-error' : null"
+    />
+    @if (currentInvalid) {
+      <span class="field-error" id="current-password-error" i18n="@@currentPasswordRequired">
+        Please enter your current password.
+      </span>
+    }
+  </div>
+
+  @let nextInvalid = passwordForm.next().touched() && passwordForm.next().invalid();
+  <div class="field">
+    <label for="new-password" i18n="@@newPasswordLabel">New password</label>
+    <input
+      id="new-password"
+      type="password"
+      autocomplete="new-password"
+      [formField]="passwordForm.next"
+      [attr.aria-invalid]="nextInvalid"
+      [attr.aria-describedby]="
+        nextInvalid ? 'new-password-hint new-password-error' : 'new-password-hint'
+      "
+    />
+    <span class="hint" id="new-password-hint" [class.invalid]="nextInvalid" i18n="@@passwordHint">
+      At least {{ minLength }} characters.
+    </span>
+    @if (nextInvalid) {
+      <span class="field-error" id="new-password-error" i18n="@@newPasswordInvalid">
+        The new password does not meet this rule.
+      </span>
+    }
+  </div>
+
+  @let repeatInvalid = passwordForm.repeat().touched() && passwordForm.repeat().invalid();
+  <div class="field">
+    <label for="repeat-password" i18n="@@repeatPasswordLabel">Repeat new password</label>
+    <input
+      id="repeat-password"
+      type="password"
+      autocomplete="new-password"
+      [formField]="passwordForm.repeat"
+      [attr.aria-invalid]="repeatInvalid"
+      [attr.aria-describedby]="repeatInvalid ? 'repeat-password-error' : null"
+    />
+    @if (repeatInvalid) {
+      <span class="field-error" id="repeat-password-error" i18n="@@passwordMismatch">
+        The passwords do not match.
+      </span>
+    }
+  </div>
+
+  <button type="submit" class="button" [attr.aria-disabled]="passwordForm().submitting()">
+    @if (passwordForm().submitting()) {
+      <ng-container i18n="@@saving">Saving…</ng-container>
+    } @else {
+      <ng-container i18n="@@changePassword">Change password</ng-container>
+    }
+  </button>
+
+  <p class="form-success" role="status">
+    @if (saved()) {
+      <ng-container i18n="@@passwordChanged">Your password has been changed.</ng-container>
+    }
+  </p>
+</form>

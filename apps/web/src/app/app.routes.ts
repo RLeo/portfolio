@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { authGuard, guestGuard } from './auth/auth.guards';
 import { Home } from './home/home';
 import { Login } from './login/login';
+import { Profile } from './profile/profile';
 
 export const appRoutes: Route[] = [
   {
@@ -15,6 +16,12 @@ export const appRoutes: Route[] = [
     component: Login,
     canActivate: [guestGuard],
     title: $localize`:@@loginTitle:Sign in – Portfolio`,
+  },
+  {
+    path: 'profile',
+    component: Profile,
+    canActivate: [authGuard],
+    title: $localize`:@@profileTitle:Profile – Portfolio`,
   },
   { path: '**', redirectTo: '' },
 ];

@@ -8,7 +8,7 @@ import { errorMessage } from '../auth/error-message';
   selector: 'app-login',
   imports: [FormField],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrl: '../styles/form.scss',
 })
 export class Login {
   private readonly auth = inject(AuthService);

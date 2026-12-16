@@ -34,6 +34,17 @@ export class AuthService {
     this.setUser(null);
   }
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    try {
+      const body = { currentPassword, newPassword };
+      await firstValueFrom(this.http.post('/api/auth/password', body));
+    } catch (error) {
+      // The session has expired in the meantime.
+      if (error instanceof HttpErrorResponse && error.status === 401) this.setUser(null);
+      throw error;
+    }
+  }
+
   private setUser(user: CurrentUser | null): void {
     this.currentUser.set(user);
     this.sessionChecked = true;

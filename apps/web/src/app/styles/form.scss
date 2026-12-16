@@ -40,3 +40,13 @@ input {
 .form-error {
   margin: 0;
 }
+
+.hint,
+.form-success {
+  margin: 0;
+}
+
+// After .hint and .field-error, so that an invalid hint turns red.
+.hint.invalid {
+  color: var(--color-error);
+}

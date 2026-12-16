@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
 import type { ApiError } from '@portfolio/shared';
 import { createHash, randomBytes } from 'node:crypto';
@@ -58,6 +58,31 @@ export class AuthService {
   async logout(token: string) {
     // deleteMany does not throw if the session no longer exists
     await this.prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+  }
+
+  async changePassword(
+    userId: string,
+    token: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!(await verify(user.passwordHash, currentPassword))) {
+      // 400 and not 401: the session is still valid.
+      throw new BadRequestException({
+        code: 'auth.wrong_password',
+        message: 'Current password is wrong',
+      } satisfies ApiError);
+    }
+
+    const passwordHash = await hash(newPassword);
+    // Both or nothing. Other sessions are closed, the current one stays.
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.session.deleteMany({
+        where: { userId, tokenHash: { not: hashToken(token) } },
+      }),
+    ]);
   }
 
   // never expose passwordHash

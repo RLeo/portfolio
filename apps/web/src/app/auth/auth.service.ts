@@ -1,0 +1,41 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import type { CurrentUser } from '@portfolio/shared';
+import { firstValueFrom } from 'rxjs';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly currentUser = signal<CurrentUser | null>(null);
+  private sessionChecked = false;
+
+  readonly user = this.currentUser.asReadonly();
+
+  /** Asks the API once whether the session cookie still belongs to a user. */
+  async restoreSession(): Promise<CurrentUser | null> {
+    if (!this.sessionChecked) {
+      try {
+        this.setUser(await firstValueFrom(this.http.get<CurrentUser>('/api/auth/me')));
+      } catch (error) {
+        // 401: "not logged in"
+        this.sessionChecked = error instanceof HttpErrorResponse && error.status === 401;
+      }
+    }
+    return this.currentUser();
+  }
+
+  async login(email: string, password: string): Promise<void> {
+    const body = { email, password };
+    this.setUser(await firstValueFrom(this.http.post<CurrentUser>('/api/auth/login', body)));
+  }
+
+  async logout(): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/logout', null));
+    this.setUser(null);
+  }
+
+  private setUser(user: CurrentUser | null): void {
+    this.currentUser.set(user);
+    this.sessionChecked = true;
+  }
+}

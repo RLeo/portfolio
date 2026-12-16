@@ -8,6 +8,9 @@
   --color-text: light-dark(#18202b, #e8ebf0);
   --color-border: light-dark(#697586, #8b95a5);
   --color-focus: light-dark(#0b57d0, #8ab4f8);
+  --color-accent: light-dark(#0b57d0, #8ab4f8);
+  --color-on-accent: light-dark(#ffffff, #14171c);
+  --color-error: light-dark(#b3261e, #ffb4ab);
 }
 
 // A manual choice (set by ThemeService) overrides the OS setting.
@@ -43,5 +46,21 @@ body {
   &:focus {
     left: 0.5rem;
     top: 0.5rem;
+  }
+}
+
+.button {
+  min-height: 2.5rem; // comfortable touch target
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-disabled='true'] {
+    cursor: progress;
   }
 }

@@ -1,0 +1,53 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
+
+const user = { id: '1', email: 'ada@example.com', displayName: 'Ada', role: 'USER' } as const;
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify()); // fails on unexpected requests
+
+  it('asks for the session only once', async () => {
+    const first = service.restoreSession();
+    http.expectOne('/api/auth/me').flush(user);
+
+    expect(await first).toEqual(user);
+    expect(await service.restoreSession()).toEqual(user);
+  });
+
+  it('asks again after a server error', async () => {
+    const first = service.restoreSession();
+    http.expectOne('/api/auth/me').flush(null, { status: 500, statusText: 'Server Error' });
+    expect(await first).toBeNull();
+
+    const second = service.restoreSession();
+    http.expectOne('/api/auth/me').flush(user);
+    expect(await second).toEqual(user);
+  });
+
+  it('keeps the user after login and forgets it after logout', async () => {
+    const login = service.login(user.email, 'secret');
+    const request = http.expectOne('/api/auth/login');
+    expect(request.request.body).toEqual({ email: user.email, password: 'secret' });
+    request.flush(user);
+    await login;
+    expect(service.user()).toEqual(user);
+
+    const logout = service.logout();
+    http.expectOne('/api/auth/logout').flush(null);
+    await logout;
+    expect(service.user()).toBeNull();
+  });
+});

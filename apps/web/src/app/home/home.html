@@ -1,0 +1,5 @@
+<h1 #heading tabindex="-1" i18n="@@homeGreeting">Welcome, {{ auth.user()?.displayName }}</h1>
+
+<p role="alert">{{ error() }}</p>
+
+<button type="button" class="button" (click)="onLogout()" i18n="@@signOut">Sign out</button>

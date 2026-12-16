@@ -3,6 +3,8 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'node:path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthService } from './auth/auth.service';
 import { PrismaService } from './prisma/prisma.service';
 import { HealthController } from './health/health.controller';
 import { AdminBootstrapService } from './users/admin-bootstrap.service';
@@ -14,7 +16,7 @@ import { AdminBootstrapService } from './users/admin-bootstrap.service';
       exclude: ['/api/{*path}'],
     }),
   ],
-  controllers: [AppController, HealthController],
-  providers: [AppService, PrismaService, AdminBootstrapService],
+  controllers: [AppController, AuthController, HealthController],
+  providers: [AppService, AuthService, PrismaService, AdminBootstrapService],
 })
 export class AppModule { }

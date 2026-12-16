@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  max-width: 22rem;
+  margin: 0 auto;
+}
+
+form,
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+form {
+  gap: 1rem;
+}
+
+.field {
+  gap: 0.25rem;
+}
+
+input {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+
+  &[aria-invalid='true'] {
+    border: 2px solid var(--color-error);
+  }
+}
+
+.field-error,
+.form-error {
+  color: var(--color-error);
+}
+
+.form-error {
+  margin: 0;
+}

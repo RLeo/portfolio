@@ -1,0 +1,50 @@
+<h1 i18n="@@loginHeading">Sign in</h1>
+
+<form novalidate (submit)="onSubmit($event)">
+  <p class="form-error" role="alert">{{ error() }}</p>
+
+  @let emailInvalid = loginForm.email().touched() && loginForm.email().invalid();
+  <div class="field">
+    <label for="email" i18n="@@emailLabel">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="username"
+      [formField]="loginForm.email"
+      [attr.aria-invalid]="emailInvalid"
+      [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
+    />
+    @if (emailInvalid) {
+      <span class="field-error" id="email-error" i18n="@@emailInvalid">
+        Please enter a valid email address.
+      </span>
+    }
+  </div>
+
+  @let passwordInvalid = loginForm.password().touched() && loginForm.password().invalid();
+  <div class="field">
+    <label for="password" i18n="@@passwordLabel">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      [formField]="loginForm.password"
+      [attr.aria-invalid]="passwordInvalid"
+      [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
+    />
+    @if (passwordInvalid) {
+      <span class="field-error" id="password-error" i18n="@@passwordRequired">
+        Please enter your password.
+      </span>
+    }
+  </div>
+
+  <!-- aria-disabled instead of disabled: the button keeps the keyboard focus. -->
+  <button type="submit" class="button" [attr.aria-disabled]="loginForm().submitting()">
+    @if (loginForm().submitting()) {
+      <ng-container i18n="@@signingIn">Signing in…</ng-container>
+    } @else {
+      <ng-container i18n="@@signIn">Sign in</ng-container>
+    }
+  </button>
+</form>

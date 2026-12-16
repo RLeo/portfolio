@@ -6,6 +6,22 @@
     "themeLabel": "Design",
     "themeSystem": "System",
     "themeLight": "Hell",
-    "themeDark": "Dunkel"
+    "themeDark": "Dunkel",
+    "homeTitle": "Start – Portfolio",
+    "loginTitle": "Anmelden – Portfolio",
+    "loginHeading": "Anmelden",
+    "emailLabel": "E-Mail",
+    "emailInvalid": "Bitte eine gültige E-Mail-Adresse eingeben.",
+    "passwordLabel": "Passwort",
+    "passwordRequired": "Bitte das Passwort eingeben.",
+    "signIn": "Anmelden",
+    "signingIn": "Anmeldung läuft…",
+    "signOut": "Abmelden",
+    "homeGreeting": "Willkommen, {$INTERPOLATION}",
+    "errorInvalidCredentials": "E-Mail oder Passwort ist falsch.",
+    "errorMissingFields": "Bitte E-Mail und Passwort eingeben.",
+    "errorNotAuthenticated": "Bitte erneut anmelden.",
+    "errorUnknown": "Etwas ist schiefgelaufen. Bitte später erneut versuchen.",
+    "errorOffline": "Der Server ist nicht erreichbar. Bitte die Verbindung prüfen."
   }
 }

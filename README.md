@@ -73,7 +73,6 @@ Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deuts
 
 ## Nächste Schritte
 
-- [ ] Header mit Auswahl für Sprache und Theme, helles und dunkles Farbschema
 - [ ] Login-Seite in Angular
 - [ ] Sprache und Theme im Benutzerkonto speichern
 - [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt

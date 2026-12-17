@@ -75,6 +75,8 @@ pnpm nx run-many -t lint test build
 
 Solange es noch keinen Benutzer gibt, legt die API beim Start einen Admin aus `ADMIN_EMAIL` und `ADMIN_PASSWORD` an.
 
+Besucher können sich selbst registrieren. Neue Konten bekommen die Rolle USER und sind sofort angemeldet; die E-Mail-Adresse wird noch nicht per Bestätigungsmail geprüft.
+
 Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-Cookie und gilt 14 Tage. Passwörter werden mit Argon2id gehasht, von Sitzungs-Tokens wird nur der Hash gespeichert. Ein neues Passwort braucht 12 bis 128 Zeichen, beim Ändern werden alle anderen Sitzungen beendet.
 
 ## API
@@ -82,6 +84,7 @@ Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-C
 | Methode | Pfad | Zweck |
 |---|---|---|
 | `GET` | `/api/health` | prüft die Datenbankverbindung |
+| `POST` | `/api/auth/register` | selbst registrieren |
 | `POST` | `/api/auth/login` | anmelden |
 | `GET` | `/api/auth/me` | angemeldeten Benutzer abfragen |
 | `POST` | `/api/auth/password` | Passwort ändern |
@@ -129,12 +132,13 @@ Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein 
 - [x] Header mit Auswahl für Sprache und Theme, helles und dunkles Farbschema
 - [x] Login-Seite und geschützte Startseite
 - [x] Profilseite mit Passwortänderung
+- [x] Selbstregistrierung für Besucher
 
 ## Nächste Schritte
-
-- [ ] Selbstregistrierung für Besucher
-- [ ] User-Administration für Admins (Benutzer löschen)
+- [ ] Begrenzung der Anfragen für Registrierung und Anmeldung
+- [ ] Prüfung der E-Mail-Adresse per Bestätigungsmail (benötigt E-Mail-Versand)
+- [ ] Passwort vergessen (benötigt E-Mail-Versand)
+- [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)
 - [ ] Sprache und Theme im Benutzerkonto speichern
 - [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt
-- [ ] Passwort vergessen (benötigt E-Mail-Versand)
 - [ ] E2E-Tests mit Playwright

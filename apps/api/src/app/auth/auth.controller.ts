@@ -9,7 +9,14 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiError, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@portfolio/shared';
+import {
+  ApiError,
+  DISPLAY_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  ErrorCode,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '@portfolio/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
 
@@ -28,9 +35,60 @@ const readToken = (request: Request) =>
     .find((part) => part.startsWith(`${COOKIE_NAME}=`))
     ?.slice(COOKIE_NAME.length + 1);
 
+// Deliberately simple: only a confirmation email could prove that an address exists.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/;
+
+const badRequest = (code: ErrorCode, message: string) =>
+  new BadRequestException({ code, message } satisfies ApiError);
+
+const isValidPassword = (password: string) =>
+  password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH;
+
+const setSessionCookie = (response: Response, token: string) =>
+  response.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_MAX_AGE_MS });
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  // Open to everyone. The new account is logged in right away.
+  @Post('register')
+  async register(
+    @Body() body: { email?: unknown; displayName?: unknown; password?: unknown } | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { email, displayName, password } = body ?? {};
+    if (
+      typeof email !== 'string' ||
+      typeof displayName !== 'string' ||
+      typeof password !== 'string'
+    ) {
+      throw badRequest('auth.missing_fields', 'email, displayName and password are required');
+    }
+
+    // The frontend checks these rules too, but the API must not rely on it.
+    const address = email.trim();
+    if (address.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(address)) {
+      throw badRequest('auth.invalid_email', 'email is not a valid address');
+    }
+    const name = displayName.trim();
+    if (!name || name.length > DISPLAY_NAME_MAX_LENGTH) {
+      throw badRequest(
+        'auth.invalid_display_name',
+        `displayName needs 1 to ${DISPLAY_NAME_MAX_LENGTH} characters`,
+      );
+    }
+    if (!isValidPassword(password)) {
+      throw badRequest(
+        'auth.invalid_new_password',
+        `password needs ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
+      );
+    }
+
+    const { token, user } = await this.auth.register(address, name, password);
+    setSessionCookie(response, token);
+    return user;
+  }
 
   @Post('login')
   @HttpCode(200)
@@ -40,13 +98,10 @@ export class AuthController {
   ) {
     const { email, password } = body ?? {};
     if (typeof email !== 'string' || typeof password !== 'string') {
-      throw new BadRequestException({
-        code: 'auth.missing_fields',
-        message: 'email and password are required',
-      } satisfies ApiError);
+      throw badRequest('auth.missing_fields', 'email and password are required');
     }
     const { token, user } = await this.auth.login(email, password);
-    response.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_MAX_AGE_MS });
+    setSessionCookie(response, token);
     return user;
   }
 
@@ -64,17 +119,14 @@ export class AuthController {
     const { token, user } = await this.requireSession(request);
     const { currentPassword, newPassword } = body ?? {};
     if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
-      throw new BadRequestException({
-        code: 'auth.missing_fields',
-        message: 'currentPassword and newPassword are required',
-      } satisfies ApiError);
+      throw badRequest('auth.missing_fields', 'currentPassword and newPassword are required');
     }
     // The frontend checks this too, but the API must not rely on it.
-    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
-      throw new BadRequestException({
-        code: 'auth.invalid_new_password',
-        message: `newPassword needs ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
-      } satisfies ApiError);
+    if (!isValidPassword(newPassword)) {
+      throw badRequest(
+        'auth.invalid_new_password',
+        `newPassword needs ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
+      );
     }
     await this.auth.changePassword(user.id, token, currentPassword, newPassword);
   }

@@ -37,6 +37,20 @@ describe('AuthService', () => {
     expect(await second).toEqual(user);
   });
 
+  it('keeps the user after registration', async () => {
+    const register = service.register(user.email, 'Ada', 'a-long-password');
+    const request = http.expectOne('/api/auth/register');
+    expect(request.request.body).toEqual({
+      email: user.email,
+      displayName: 'Ada',
+      password: 'a-long-password',
+    });
+    request.flush(user);
+    await register;
+
+    expect(service.user()).toEqual(user);
+  });
+
   it('keeps the user after login and forgets it after logout', async () => {
     const login = service.login(user.email, 'secret');
     const request = http.expectOne('/api/auth/login');

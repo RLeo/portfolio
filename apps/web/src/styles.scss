@@ -30,6 +30,11 @@ body {
   line-height: 1.5;
 }
 
+// Browser default blue has too little contrast on the dark background.
+a {
+  color: var(--color-accent);
+}
+
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;

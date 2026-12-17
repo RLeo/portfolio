@@ -4,7 +4,7 @@ import { AuthController } from './auth.controller';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
 
 describe('AuthController', () => {
-  const auth = { login: jest.fn(), findUser: jest.fn(), logout: jest.fn() };
+  const auth = { register: jest.fn(), login: jest.fn(), findUser: jest.fn(), logout: jest.fn() };
   const response = { cookie: jest.fn(), clearCookie: jest.fn() };
   const controller = new AuthController(auth as unknown as AuthService);
   const res = response as unknown as Response;
@@ -13,6 +13,36 @@ describe('AuthController', () => {
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: false, path: '/' };
 
   beforeEach(() => jest.resetAllMocks());
+
+  describe('register', () => {
+    const input = { email: ' ada@example.com ', displayName: ' Ada ', password: 'a-long-password' };
+
+    it('creates the account and sets the session cookie', async () => {
+      auth.register.mockResolvedValue({ token: 'abc', user });
+
+      await expect(controller.register(input, res)).resolves.toEqual(user);
+      expect(auth.register).toHaveBeenCalledWith('ada@example.com', 'Ada', 'a-long-password');
+      expect(response.cookie).toHaveBeenCalledWith('session', 'abc', {
+        ...cookieOptions,
+        maxAge: SESSION_MAX_AGE_MS,
+      });
+    });
+
+    it.each([
+      ['auth.missing_fields', { displayName: undefined }],
+      ['auth.invalid_email', { email: 'ada' }],
+      ['auth.invalid_email', { email: `${'a'.repeat(250)}@b.de` }],
+      ['auth.invalid_display_name', { displayName: '   ' }],
+      ['auth.invalid_display_name', { displayName: 'a'.repeat(51) }],
+      ['auth.invalid_new_password', { password: 'short' }],
+      ['auth.invalid_new_password', { password: 'a'.repeat(129) }],
+    ])('rejects with %s: %o', async (code, change) => {
+      await expect(controller.register({ ...input, ...change }, res)).rejects.toMatchObject({
+        response: { code },
+      });
+      expect(auth.register).not.toHaveBeenCalled();
+    });
+  });
 
   describe('login', () => {
     it('sets the session cookie and returns the user without the token', async () => {

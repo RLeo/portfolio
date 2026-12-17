@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { hash } from '@node-rs/argon2';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,7 +8,7 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 
 describe('AuthService', () => {
   const prisma = {
-    user: { findUnique: jest.fn() },
+    user: { findUnique: jest.fn(), create: jest.fn() },
     session: { create: jest.fn(), deleteMany: jest.fn(), findUnique: jest.fn() },
   };
   let service: AuthService;
@@ -32,6 +32,41 @@ describe('AuthService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     service = new AuthService(prisma as unknown as PrismaService);
+  });
+
+  describe('register', () => {
+    const register = () => service.register('Ada@Example.com', 'Ada', 'a-long-password');
+
+    it('stores a normalized email and a password hash, then starts a session', async () => {
+      prisma.user.create.mockResolvedValue(user({ role: 'USER' }));
+
+      const result = await register();
+
+      const { data } = prisma.user.create.mock.calls[0][0];
+      expect(data).toEqual({
+        email: 'ada@example.com',
+        displayName: 'Ada',
+        passwordHash: expect.stringMatching(/^\$argon2id\$/),
+      });
+      expect(prisma.session.create).toHaveBeenCalled();
+      expect(result.user).not.toHaveProperty('passwordHash');
+    });
+
+    it('rejects an email that is already registered', async () => {
+      prisma.user.create.mockRejectedValue({ code: 'P2002' });
+
+      const result = register();
+
+      await expect(result).rejects.toThrow(ConflictException);
+      await expect(result).rejects.toMatchObject({ response: { code: 'auth.email_taken' } });
+      expect(prisma.session.create).not.toHaveBeenCalled();
+    });
+
+    it('passes on other database errors', async () => {
+      prisma.user.create.mockRejectedValue(new Error('connection lost'));
+
+      await expect(register()).rejects.toThrow('connection lost');
+    });
   });
 
   describe('login', () => {

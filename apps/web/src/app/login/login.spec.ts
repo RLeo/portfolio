@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { Login } from './login';
 
@@ -9,7 +9,9 @@ describe('Login', () => {
 
   beforeEach(() => {
     login.mockReset();
-    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { login } }] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: { login } }],
+    });
   });
 
   async function render() {

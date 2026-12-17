@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
 import type { ApiError } from '@portfolio/shared';
 import { createHash, randomBytes } from 'node:crypto';
@@ -8,6 +13,16 @@ export const SESSION_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
+// The user columns that may leave the API.
+interface PublicUserSource {
+  id: string;
+  email: string;
+  displayName: string;
+  role: string;
+}
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 @Injectable()
 export class AuthService {
   // Verified if the email is unknown, so that the response takes equally long.
@@ -16,9 +31,30 @@ export class AuthService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  async register(email: string, displayName: string, password: string) {
+    const passwordHash = await hash(password);
+    try {
+      // No role given: the database default is USER.
+      const user = await this.prisma.user.create({
+        data: { email: normalizeEmail(email), displayName, passwordHash },
+      });
+      return await this.startSession(user);
+    } catch (error) {
+      // P2002: unique constraint, here the email. Checking first would not be
+      // safe, as two requests could run at the same time.
+      if ((error as { code?: string }).code === 'P2002') {
+        throw new ConflictException({
+          code: 'auth.email_taken',
+          message: 'An account with this email already exists',
+        } satisfies ApiError);
+      }
+      throw error;
+    }
+  }
+
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+      where: { email: normalizeEmail(email) },
     });
     const valid = await verify(user?.passwordHash ?? (await this.dummyHash), password);
     if (!user || !valid || !user.isActive) {
@@ -33,15 +69,7 @@ export class AuthService {
       where: { userId: user.id, expiresAt: { lt: new Date() } },
     });
 
-    const token = randomBytes(32).toString('base64url');
-    await this.prisma.session.create({
-      data: {
-        tokenHash: hashToken(token),
-        userId: user.id,
-        expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
-      },
-    });
-    return { token, user: this.toPublicUser(user) };
+    return this.startSession(user);
   }
 
   async findUser(token: string) {
@@ -85,8 +113,20 @@ export class AuthService {
     ]);
   }
 
+  private async startSession(user: PublicUserSource) {
+    const token = randomBytes(32).toString('base64url');
+    await this.prisma.session.create({
+      data: {
+        tokenHash: hashToken(token),
+        userId: user.id,
+        expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
+      },
+    });
+    return { token, user: this.toPublicUser(user) };
+  }
+
   // never expose passwordHash
-  private toPublicUser(user: { id: string; email: string; displayName: string; role: string }) {
+  private toPublicUser(user: PublicUserSource) {
     const { id, email, displayName, role } = user;
     return { id, email, displayName, role };
   }

@@ -24,6 +24,11 @@ export class AuthService {
     return this.currentUser();
   }
 
+  async register(email: string, displayName: string, password: string): Promise<void> {
+    const body = { email, displayName, password };
+    this.setUser(await firstValueFrom(this.http.post<CurrentUser>('/api/auth/register', body)));
+  }
+
   async login(email: string, password: string): Promise<void> {
     const body = { email, password };
     this.setUser(await firstValueFrom(this.http.post<CurrentUser>('/api/auth/login', body)));

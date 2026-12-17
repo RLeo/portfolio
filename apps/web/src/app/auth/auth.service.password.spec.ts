@@ -1,52 +1,44 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import type { CurrentUser } from '@portfolio/shared';
-import { firstValueFrom } from 'rxjs';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
 
-@Injectable({ providedIn: 'root' })
-export class AuthService {
-  private readonly http = inject(HttpClient);
-  private readonly currentUser = signal<CurrentUser | null>(null);
-  private sessionChecked = false;
+const user = { id: '1', email: 'ada@example.com', displayName: 'Ada', role: 'USER' } as const;
 
-  readonly user = this.currentUser.asReadonly();
+describe('AuthService.changePassword', () => {
+  let service: AuthService;
+  let http: HttpTestingController;
 
-  /** Asks the API once whether the session cookie still belongs to a user. */
-  async restoreSession(): Promise<CurrentUser | null> {
-    if (!this.sessionChecked) {
-      try {
-        this.setUser(await firstValueFrom(this.http.get<CurrentUser>('/api/auth/me')));
-      } catch (error) {
-        // 401: "not logged in"
-        this.sessionChecked = error instanceof HttpErrorResponse && error.status === 401;
-      }
-    }
-    return this.currentUser();
-  }
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
 
-  async login(email: string, password: string): Promise<void> {
-    const body = { email, password };
-    this.setUser(await firstValueFrom(this.http.post<CurrentUser>('/api/auth/login', body)));
-  }
+    const login = service.login(user.email, 'old-password-123');
+    http.expectOne('/api/auth/login').flush(user);
+    await login;
+  });
 
-  async logout(): Promise<void> {
-    await firstValueFrom(this.http.post('/api/auth/logout', null));
-    this.setUser(null);
-  }
+  afterEach(() => http.verify());
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    try {
-      const body = { currentPassword, newPassword };
-      await firstValueFrom(this.http.post('/api/auth/password', body));
-    } catch (error) {
-      // The session has expired in the meantime.
-      if (error instanceof HttpErrorResponse && error.status === 401) this.setUser(null);
-      throw error;
-    }
-  }
+  it('sends both passwords', async () => {
+    const change = service.changePassword('old-password-123', 'new-password-123');
+    const request = http.expectOne('/api/auth/password');
+    expect(request.request.body).toEqual({
+      currentPassword: 'old-password-123',
+      newPassword: 'new-password-123',
+    });
+    request.flush(null);
+    await change;
+  });
 
-  private setUser(user: CurrentUser | null): void {
-    this.currentUser.set(user);
-    this.sessionChecked = true;
-  }
-}
+  it('forgets the user if the session has expired', async () => {
+    const change = service.changePassword('old-password-123', 'new-password-123');
+    http.expectOne('/api/auth/password').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(change).rejects.toBeDefined();
+    expect(service.user()).toBeNull();
+  });
+});

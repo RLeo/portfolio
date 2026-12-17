@@ -4,7 +4,7 @@ Full-Stack-Projekt in TypeScript: Angular-Frontend, NestJS-Backend und eine geme
 
 ## Projektziel
 
-- Angular-Kenntnisse auffrischen und auf den aktuellen Stand bringen (Standalone Components, Signals, neuer Control Flow, `httpResource`)
+- Angular-Kenntnisse auffrischen und auf den aktuellen Stand bringen (Standalone Components, Signals, neuer Control Flow, Signal Forms, `httpResource`)
 - Frontend und Backend einheitlich in TypeScript, mit gemeinsam genutzten Typen
 - Vollständige CI/CD-Pipeline: Commit → Tests → Docker-Image → automatisches Deployment auf einem lokalen Proxmox-Server
 - Zweck des Projekts: Lernprojekt zum Erlernen des Technologie-Stacks (Angular, NestJS, Nx) und der CI/CD-Pipeline mit Docker
@@ -14,7 +14,7 @@ Full-Stack-Projekt in TypeScript: Angular-Frontend, NestJS-Backend und eine geme
 - **Monorepo:** Nx mit pnpm
 - **Frontend (`apps/web`):** Angular, Angular i18n (`@angular/localize`), SCSS, esbuild, Vitest (Unit-Tests), Playwright (E2E, noch einzurichten), ESLint
 - **Backend (`apps/api`):** NestJS, Jest, liefert zusätzlich den Angular-Build aus (`@nestjs/serve-static`)
-- **Gemeinsame Bibliothek (`libs/shared`):** Typen und Modelle, Import über `@portfolio/shared`
+- **Gemeinsame Bibliothek (`libs/shared`):** Typen und Regeln für beide Seiten, Import über `@portfolio/shared`
 - **CI/CD:** GitHub Actions, Docker (Multi-Stage-Build), GitHub Container Registry (GHCR)
 - **Datenbank:** PostgreSQL 17, Zugriff über Prisma ORM (Version 7) mit pg-Adapter
 - **Betrieb:** Docker in einer Proxmox-VM, Reverse Proxy mit HTTPS, automatische Updates per Watchtower
@@ -27,22 +27,79 @@ apps/
   api/        NestJS-Backend
 libs/
   shared/     gemeinsame TypeScript-Typen
-prisma/       Datenbankschema (Prisma)
+prisma/       Datenbankschema und Migrationen
 .github/
   workflows/  CI/CD-Pipeline
-compose.dev.yaml  PostgreSQL für die Entwicklung
-Dockerfile    Multi-Stage-Build für beide Apps in einem Image
+compose.dev.yaml   PostgreSQL für die Entwicklung
+prisma7.config.ts  Prisma-Konfiguration
+Dockerfile         Multi-Stage-Build für beide Apps in einem Image
 ```
 
-## Sprache und Theme
+## Lokale Entwicklung
 
-Für beide Einstellungen gilt diese Rangfolge:
+Voraussetzungen: Node.js 24, pnpm und Docker.
+
+Im Projektordner eine Datei `.env` anlegen (wird nicht eingecheckt):
+
+```
+DATABASE_URL=postgresql://portfolio:dev@localhost:5432/portfolio
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=mindestens-12-zeichen
+```
+
+Einmalig bzw. nach Änderungen an Abhängigkeiten oder Datenbankschema:
+
+```sh
+pnpm install
+docker compose -f compose.dev.yaml up -d
+pnpm prisma generate
+pnpm prisma migrate deploy
+```
+
+Starten, jeweils in einem eigenen Terminal:
+
+```sh
+pnpm nx serve api    # http://localhost:3000/api
+pnpm nx serve web    # http://localhost:4200
+```
+
+Das Frontend ruft die API mit relativen Pfaden auf (`/api/...`). In der Entwicklung leitet der Angular-Server diese Anfragen an Port 3000 weiter (`apps/web/proxy.conf.json`). Auf dem Server liefert NestJS beides aus, dort ist kein Proxy nötig.
+
+Lint, Tests und Build wie in der CI:
+
+```sh
+pnpm nx run-many -t lint test build
+```
+
+## Benutzer und Anmeldung
+
+Solange es noch keinen Benutzer gibt, legt die API beim Start einen Admin aus `ADMIN_EMAIL` und `ADMIN_PASSWORD` an.
+
+Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-Cookie und gilt 14 Tage. Passwörter werden mit Argon2id gehasht, von Sitzungs-Tokens wird nur der Hash gespeichert. Ein neues Passwort braucht 12 bis 128 Zeichen, beim Ändern werden alle anderen Sitzungen beendet.
+
+## API
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| `GET` | `/api/health` | prüft die Datenbankverbindung |
+| `POST` | `/api/auth/login` | anmelden |
+| `GET` | `/api/auth/me` | angemeldeten Benutzer abfragen |
+| `POST` | `/api/auth/password` | Passwort ändern |
+| `POST` | `/api/auth/logout` | abmelden |
+
+Fehlerantworten enthalten einen `code` (siehe `libs/shared`), den das Frontend übersetzt.
+
+## Sprache, Theme und Barrierefreiheit
+
+Für Sprache und Theme gilt diese Rangfolge:
 
 1. Manuelle Wahl in diesem Browser (Cookie)
 2. Einstellung im Benutzerkonto (noch nicht umgesetzt)
 3. Vorgabe von Browser bzw. Betriebssystem
 
 Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deutschen Texte in `apps/web/public/i18n/de.json`. Die App lädt sie beim Start, ein Sprachwechsel lädt die Seite neu.
+
+Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein Sprunglink zum Inhalt, beschriftete Formularfelder und Fehlermeldungen, die Screenreader ankündigen.
 
 ## Bisherige Schritte
 
@@ -58,22 +115,26 @@ Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deuts
 - [x] Anwendung läuft per HTTPS im lokalen Netz
 - [x] Automatischen Deploy-Kreislauf (Push → Image → Watchtower) mit einer sichtbaren Änderung bestätigt
 - [x] PostgreSQL als Container neben der Anwendung auf dem Server eingerichtet
-- [x] Prisma ORM 7 mit PostgreSQL-Adapter im Backend eingebunden (Schema vorerst ohne Tabellen)
+- [x] Prisma ORM 7 mit PostgreSQL-Adapter im Backend eingebunden
 - [x] Generierter Prisma-Client im Backend, Erzeugung per `prisma generate` in CI und Docker-Build
 - [x] Health-Endpunkt `GET /api/health` prüft die Datenbankverbindung
 - [x] Docker-Compose-Datei für eine lokale Entwicklungsdatenbank
 - [x] Datenbankschema für die Benutzerverwaltung (`users`, `sessions`)
 - [x] Datenbankmigrationen laufen beim Containerstart (`prisma migrate deploy`)
 - [x] Shutdown-Hooks, damit der Container sauber beendet wird
-- [x] Erster Admin-Benutzer wird beim Start angelegt, solange noch kein Benutzer existiert
-- [x] API-Endpunkte für Anmelden, Abmelden und angemeldeten Benutzer (`/api/auth/*`) mit Session-Cookie
+- [x] Erster Admin-Benutzer wird beim Start angelegt
+- [x] API-Endpunkte für Anmelden, Abmelden und angemeldeten Benutzer mit Session-Cookie
 - [x] Angular i18n eingerichtet (ein Build, Übersetzungen werden beim Start geladen)
 - [x] Logik für Sprach- und Theme-Einstellung
 - [x] Header mit Auswahl für Sprache und Theme, helles und dunkles Farbschema
+- [x] Login-Seite und geschützte Startseite
+- [x] Profilseite mit Passwortänderung
 
 ## Nächste Schritte
 
-- [ ] Login-Seite in Angular
+- [ ] Selbstregistrierung für Besucher
+- [ ] User-Administration für Admins (Benutzer löschen)
 - [ ] Sprache und Theme im Benutzerkonto speichern
 - [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt
-- [ ] E2E-Tests mit Playwright ausprobieren
+- [ ] Passwort vergessen (benötigt E-Mail-Versand)
+- [ ] E2E-Tests mit Playwright

@@ -7,6 +7,11 @@ describe('errorMessage', () => {
     expect(errorMessage(error)).toBe('Invalid email or password.');
   });
 
+  it('asks to wait after too many requests', () => {
+    const error = new HttpErrorResponse({ status: 429, error: { code: 'auth.too_many_requests' } });
+    expect(errorMessage(error)).toContain('Too many attempts');
+  });
+
   it('reports an unreachable server', () => {
     expect(errorMessage(new HttpErrorResponse({ status: 0 }))).toContain('cannot be reached');
   });

@@ -79,6 +79,12 @@ Besucher können sich selbst registrieren. Neue Konten bekommen die Rolle USER u
 
 Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-Cookie und gilt 14 Tage. Passwörter werden mit Argon2id gehasht, von Sitzungs-Tokens wird nur der Hash gespeichert. Ein neues Passwort braucht 12 bis 128 Zeichen, beim Ändern werden alle anderen Sitzungen beendet.
 
+## Begrenzung von Anfragen
+
+Anmelden und Registrieren sind pro Client-Adresse begrenzt, jede Route zählt für sich: 10 Anmeldungen je 15 Minuten, 5 Registrierungen je Stunde. Danach antwortet die API mit `429` und dem Code `auth.too_many_requests`. Die Zähler liegen im Arbeitsspeicher und beginnen nach einem Neustart des Containers von vorn.
+
+Damit die echte Adresse des Besuchers gezählt wird, muss `TRUST_PROXY` die Zahl der Reverse Proxys vor der API angeben (Standard `0`). Auf meinem Server sind es zwei (Nginx Proxy Manager und Caddy), also `TRUST_PROXY=2` in der Compose-Datei. Caddy muss dafür dem Nginx Proxy Manager vertrauen (`trusted_proxies`), sonst überschreibt es die Adresse. Ob es stimmt, zeigt die Warnung `Too many requests from <Adresse>` im Container-Log: Es muss die Adresse des Rechners sein, nicht die eines Proxys.
+
 ## API
 
 | Methode | Pfad | Zweck |
@@ -133,9 +139,10 @@ Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein 
 - [x] Login-Seite und geschützte Startseite
 - [x] Profilseite mit Passwortänderung
 - [x] Selbstregistrierung für Besucher
+- [x] Begrenzung der Anfragen für Registrierung und Anmeldung
 
 ## Nächste Schritte
-- [ ] Begrenzung der Anfragen für Registrierung und Anmeldung
+
 - [ ] Prüfung der E-Mail-Adresse per Bestätigungsmail (benötigt E-Mail-Versand)
 - [ ] Passwort vergessen (benötigt E-Mail-Versand)
 - [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)

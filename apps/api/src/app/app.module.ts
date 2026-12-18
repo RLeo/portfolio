@@ -8,6 +8,8 @@ import { AuthService } from './auth/auth.service';
 import { PrismaService } from './prisma/prisma.service';
 import { HealthController } from './health/health.controller';
 import { AdminBootstrapService } from './users/admin-bootstrap.service';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthThrottlerGuard, LOGIN_LIMIT } from './auth/auth.throttle';
 
 @Module({
   imports: [
@@ -15,8 +17,9 @@ import { AdminBootstrapService } from './users/admin-bootstrap.service';
       rootPath: process.env['WEB_ROOT'] ?? join(process.cwd(), 'web'),
       exclude: ['/api/{*path}'],
     }),
+    ThrottlerModule.forRoot([LOGIN_LIMIT.default]),
   ],
   controllers: [AppController, AuthController, HealthController],
-  providers: [AppService, AuthService, PrismaService, AdminBootstrapService],
+  providers: [AppService, AuthService, AuthThrottlerGuard,PrismaService, AdminBootstrapService],
 })
 export class AppModule { }

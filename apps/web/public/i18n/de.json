@@ -27,6 +27,7 @@
     "errorEmailTaken": "Für diese E-Mail-Adresse gibt es schon ein Konto.",
     "errorInvalidDisplayName": "Der Name ist leer oder zu lang.",
     "errorInvalidEmail": "Die E-Mail-Adresse ist ungültig.",
+    "errorTooManyRequests": "Zu viele Versuche. Bitte einen Moment warten und es erneut versuchen.",
     "registerTitle": "Registrieren – Portfolio",
     "registerHeading": "Registrieren",
     "nameRequired": "Bitte den Namen eingeben.",

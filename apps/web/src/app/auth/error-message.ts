@@ -12,6 +12,7 @@ export function errorMessage(error: unknown): string {
     'auth.invalid_new_password': $localize`:@@errorInvalidNewPassword:The password is too short or too long.`,
     'auth.missing_fields': $localize`:@@errorMissingFields:Please fill in all fields.`,
     'auth.not_authenticated': $localize`:@@errorNotAuthenticated:Please sign in again.`,
+    'auth.too_many_requests': $localize`:@@errorTooManyRequests:Too many attempts. Please wait a while and try again.`,
     'auth.wrong_password': $localize`:@@errorWrongPassword:The current password is wrong.`,
   };
   const fallback = $localize`:@@errorUnknown:Something went wrong. Please try again later.`;

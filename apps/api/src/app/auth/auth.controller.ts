@@ -8,6 +8,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiError,
@@ -18,7 +19,9 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '@portfolio/shared';
 import type { CookieOptions, Request, Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
+import { AuthThrottlerGuard, LOGIN_LIMIT, REGISTER_LIMIT } from './auth.throttle';
 
 const COOKIE_NAME = 'session';
 const cookieOptions: CookieOptions = {
@@ -53,6 +56,8 @@ export class AuthController {
 
   // Open to everyone. The new account is logged in right away.
   @Post('register')
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(REGISTER_LIMIT)
   async register(
     @Body() body: { email?: unknown; displayName?: unknown; password?: unknown } | undefined,
     @Res({ passthrough: true }) response: Response,
@@ -91,6 +96,8 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(LOGIN_LIMIT)
   @HttpCode(200)
   async login(
     @Body() body: { email?: unknown; password?: unknown } | undefined,

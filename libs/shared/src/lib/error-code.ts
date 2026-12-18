@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'auth.invalid_new_password'
   | 'auth.missing_fields'
   | 'auth.not_authenticated'
+  | 'auth.too_many_requests'
   | 'auth.wrong_password';
 
 export interface ApiError {

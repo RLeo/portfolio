@@ -77,6 +77,23 @@
     "mailPasswordResetSubject": "Passwort zurücksetzen",
     "mailPasswordResetBody": "Hallo,\n\njemand möchte das Passwort des Portfolio-Kontos zu dieser E-Mail-Adresse zurücksetzen.\nGib zum Festlegen eines neuen Passworts diesen Code auf der Seite „Passwort zurücksetzen“ von Portfolio ein:\n\n{$CODE}\n\nDer Code gilt {$MINUTES} Minuten. Wenn du magst, trägt dieser Link den Code für dich ein:\n\n{$LINK}\n\nWenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein Passwort bleibt, wie es ist.",
     "mailNoAccountSubject": "Es gibt kein Konto bei Portfolio zu dieser Adresse",
-    "mailNoAccountBody": "Hallo,\n\njemand hat bei Portfolio das Zurücksetzen eines Passworts für diese E-Mail-Adresse angefragt,\naber es gibt dazu kein Konto. Wenn du eines anlegen möchtest, kannst du dich hier registrieren:\n\n{$LINK}\n\nWenn du das nicht warst, musst du nichts tun."
+    "mailNoAccountBody": "Hallo,\n\njemand hat bei Portfolio das Zurücksetzen eines Passworts für diese E-Mail-Adresse angefragt,\naber es gibt dazu kein Konto. Wenn du eines anlegen möchtest, kannst du dich hier registrieren:\n\n{$LINK}\n\nWenn du das nicht warst, musst du nichts tun.",
+    "toForgotPassword": "Passwort vergessen?",
+    "forgotPasswordTitle": "Passwort vergessen – Portfolio",
+    "forgotPasswordHeading": "Passwort vergessen?",
+    "forgotPasswordIntro": "Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Code, mit dem du ein neues Passwort festlegen kannst.",
+    "sendCode": "Code senden",
+    "sendingCode": "Wird gesendet…",
+    "backToLogin": "Zurück zur Anmeldung",
+    "resetPasswordTitle": "Passwort zurücksetzen – Portfolio",
+    "resetPasswordHeading": "Passwort zurücksetzen",
+    "resetPasswordIntro": "Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine E-Mail mit einem Code geschickt. Kopiere den Code daraus und gib ihn hier zusammen mit deinem neuen Passwort ein. Der Code gilt {$INTERPOLATION} Minuten.",
+    "setNewPassword": "Neues Passwort festlegen",
+    "resetHint": "Nichts angekommen? Schau im Spam-Ordner nach.",
+    "toForgotAgain": "Neuen Code anfordern",
+    "errorInvalidResetCode": "Der Code ist falsch, abgelaufen oder nach zu vielen Fehlversuchen gesperrt. Fordere einen neuen Code an.",
+    "resetDoneHeading": "Passwort geändert",
+    "resetDoneVerified": "Du wurdest auf allen Geräten abgemeldet. Melde dich jetzt mit deinem neuen Passwort an.",
+    "resetDoneUnconfirmed": "Deine E-Mail-Adresse ist noch nicht bestätigt, deshalb kannst du dich noch nicht anmelden. Wir haben dir einen neuen Bestätigungs-Code geschickt."
   }
 }

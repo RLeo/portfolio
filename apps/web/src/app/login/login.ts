@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
@@ -20,6 +20,12 @@ export class Login {
     required(path.email);
     email(path.email);
     required(path.password);
+  });
+
+  /** The address typed so far, so that the page for a new password can start with it. */
+  protected readonly forgotPasswordQuery = computed(() => {
+    const email = this.credentials().email.trim();
+    return email ? { email } : {};
   });
 
   protected readonly error = signal('');

@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { Login } from './login';
+
 
 describe('Login', () => {
   const login = vi.fn();
@@ -97,6 +99,18 @@ describe('Login', () => {
     expect(find('[role=alert]').textContent).toContain('not confirmed yet');
     expect(element.querySelector('a[href^="/verify-email"]')?.getAttribute('href')).toBe(
       '/verify-email?email=ada@example.com',
+    );
+  });
+  
+  it('links to the page for a forgotten password and takes the typed address along', async () => {
+    const { find, type } = await render();
+    expect(find('a[href^="/forgot-password"]').getAttribute('href')).toBe('/forgot-password');
+
+    type('#email', ' ada@example.com ');
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(find('a[href^="/forgot-password"]').getAttribute('href')).toBe(
+      '/forgot-password?email=ada@example.com',
     );
   });
 });

@@ -5,6 +5,8 @@ import { Login } from './login/login';
 import { Register } from './register/register';
 import { Profile } from './profile/profile';
 import { VerifyEmail } from './verify-email/verify-email';
+import { ForgotPassword } from './forgot-password/forgot-password';
+import { ResetPassword } from './reset-password/reset-password';
 
 export const appRoutes: Route[] = [
   {
@@ -25,7 +27,19 @@ export const appRoutes: Route[] = [
     canActivate: [guestGuard],
     title: $localize`:@@registerTitle:Register – Portfolio`,
   },
-    {
+  {
+    path: 'forgot-password',
+    component: ForgotPassword,
+    canActivate: [guestGuard],
+    title: $localize`:@@forgotPasswordTitle:Forgot password – Portfolio`,
+  },
+  {
+    path: 'reset-password',
+    component: ResetPassword,
+    canActivate: [guestGuard],
+    title: $localize`:@@resetPasswordTitle:Reset password – Portfolio`,
+  },
+  {
     path: 'verify-email',
     component: VerifyEmail,
     title: $localize`:@@verifyEmailTitle:Confirm email address – Portfolio`,

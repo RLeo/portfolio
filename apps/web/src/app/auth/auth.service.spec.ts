@@ -37,7 +37,7 @@ describe('AuthService', () => {
     expect(await second).toEqual(user);
   });
 
-    it('sends the registration with the language of the emails and does not log in', async () => {
+  it('sends the registration with the language of the emails and does not log in', async () => {
     const register = service.register(user.email, 'Ada', 'a-long-password', 'de');
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({
@@ -50,6 +50,29 @@ describe('AuthService', () => {
     await register;
 
     expect(service.user()).toBeNull(); // the account is usable after the confirmation
+  });
+
+  it('asks for a reset code with the language of the email', async () => {
+    const forgot = service.forgotPassword(user.email, 'de');
+    const request = http.expectOne('/api/auth/forgot-password');
+    expect(request.request.body).toEqual({ email: user.email, language: 'de' });
+    request.flush(null, { status: 202, statusText: 'Accepted' });
+
+    await expect(forgot).resolves.toBeUndefined();
+  });
+
+  it('sets a new password with the reset code and returns what the API says', async () => {
+    const reset = service.resetPassword(user.email, 'ABCDEFGHJKLM', 'a-new-long-password', 'de');
+    const request = http.expectOne('/api/auth/reset-password');
+    expect(request.request.body).toEqual({
+      email: user.email,
+      code: 'ABCDEFGHJKLM',
+      password: 'a-new-long-password',
+      language: 'de',
+    });
+    request.flush({ emailVerified: false });
+
+    await expect(reset).resolves.toEqual({ emailVerified: false });
   });
 
   it('sends email and code of the confirmation', async () => {

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import type { CurrentUser, Language } from '@portfolio/shared';
+import type { CurrentUser, Language, PasswordResetResult } from '@portfolio/shared';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +33,22 @@ export class AuthService {
   ): Promise<void> {
     const body = { email, displayName, password, language };
     await firstValueFrom(this.http.post('/api/auth/register', body));
+  }
+
+  /** Asks for a code for a new password. The answer is the same whether or not there is an account. */
+  async forgotPassword(email: string, language: Language): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/forgot-password', { email, language }));
+  }
+
+  /** Sets a new password with the code from the email. The account is logged out everywhere. */
+  async resetPassword(
+    email: string,
+    code: string,
+    password: string,
+    language: Language,
+  ): Promise<PasswordResetResult> {
+    const body = { email, code, password, language };
+    return firstValueFrom(this.http.post<PasswordResetResult>('/api/auth/reset-password', body));
   }
 
   /** Confirms the address with the code from the email. */

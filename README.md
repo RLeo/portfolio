@@ -169,10 +169,10 @@ Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein 
 - [x] Selbstregistrierung für Besucher
 - [x] Begrenzung der Anfragen für Registrierung und Anmeldung
 - [x] E-Mail-Versand per SMTP und Bestätigung der E-Mail-Adresse (Mailpit in der Entwicklung)
+- [x] Passwort vergessen: Code per E-Mail, neues Passwort auf `/reset-password`
 
 ## Nächste Schritte
 
-- [ ] Passwort vergessen (Link per E-Mail, Versand ist vorhanden)
 - [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)
 - [ ] Sprache und Theme im Benutzerkonto speichern
 - [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt

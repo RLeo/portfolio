@@ -73,6 +73,10 @@
     "codeInvalid": "Bitte den Code aus der E-Mail eingeben.",
     "confirmEmail": "Bestätigen",
     "confirmingEmail": "Wird bestätigt…",
-    "toConfirm": "Code zur Bestätigung eingeben"
+    "toConfirm": "Code zur Bestätigung eingeben",
+    "mailPasswordResetSubject": "Passwort zurücksetzen",
+    "mailPasswordResetBody": "Hallo,\n\njemand möchte das Passwort des Portfolio-Kontos zu dieser E-Mail-Adresse zurücksetzen.\nGib zum Festlegen eines neuen Passworts diesen Code auf der Seite „Passwort zurücksetzen“ von Portfolio ein:\n\n{$CODE}\n\nDer Code gilt {$MINUTES} Minuten. Wenn du magst, trägt dieser Link den Code für dich ein:\n\n{$LINK}\n\nWenn du das nicht warst, kannst du diese E-Mail ignorieren. Dein Passwort bleibt, wie es ist.",
+    "mailNoAccountSubject": "Es gibt kein Konto bei Portfolio zu dieser Adresse",
+    "mailNoAccountBody": "Hallo,\n\njemand hat bei Portfolio das Zurücksetzen eines Passworts für diese E-Mail-Adresse angefragt,\naber es gibt dazu kein Konto. Wenn du eines anlegen möchtest, kannst du dich hier registrieren:\n\n{$LINK}\n\nWenn du das nicht warst, musst du nichts tun."
   }
 }

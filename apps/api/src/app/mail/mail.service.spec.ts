@@ -54,6 +54,26 @@ describe('MailService', () => {
     expect(sendMail.mock.calls[0][0].text).toContain('https://app.example.com/login');
   });
 
+  it('sends the reset code, and a link to the reset page that fills in email and code', async () => {
+    await new MailService(config, templates).sendPasswordResetMail(
+      'ada@example.com',
+      'en',
+      'ABCDEFGHJKLM',
+    );
+
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.text).toContain('ABCD-EFGH-JKLM');
+    expect(mail.text).toContain(
+      'https://app.example.com/reset-password?email=ada%40example.com&code=ABCDEFGHJKLM',
+    );
+  });
+
+  it('sends the registration link to an address without account', async () => {
+    await new MailService(config, templates).sendNoAccountMail('ada@example.com', 'de');
+
+    expect(sendMail.mock.calls[0][0].text).toContain('https://app.example.com/register');
+  });
+
   it('passes on a failed delivery', async () => {
     sendMail.mockRejectedValue(new Error('connection refused'));
 

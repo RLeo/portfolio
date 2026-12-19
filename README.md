@@ -87,6 +87,8 @@ Die Registrierung antwortet immer gleich (202), egal ob die Adresse neu ist. Geh
 
 Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-Cookie und gilt 14 Tage. Passwörter werden mit Argon2id gehasht, von Sitzungs-Tokens wird nur der Hash gespeichert. Ein neues Passwort braucht 12 bis 128 Zeichen, beim Ändern werden alle anderen Sitzungen beendet.
 
+Wer das Passwort vergessen hat, fordert über POST /api/auth/forgot-password einen Code an (10 Zeichen, 60 Minuten gültig, einmal einlösbar, 5 Fehlversuche) und legt damit über POST /api/auth/reset-password ein neues Passwort fest. Die Anfrage antwortet immer gleich (202). Gibt es zur Adresse kein Konto, bekommt sie eine Info-Mail mit dem Link zur Registrierung, bei einem deaktivierten Konto passiert nichts. Mit dem neuen Passwort werden alle Sitzungen des Kontos beendet. Der Reset geht auch für Konten, die nie bestätigt wurden: Das Passwort wird geändert, das Konto bleibt unbestätigt und bekommt einen neuen Bestätigungs-Code.
+
 ## E-Mail-Versand
 
 Die API schickt E-Mails über SMTP. Ohne diese Einstellungen startet sie nicht und nennt die fehlenden Variablen.
@@ -99,6 +101,8 @@ Die API schickt E-Mails über SMTP. Ohne diese Einstellungen startet sie nicht u
 | `SMTP_USER`, `SMTP_PASSWORD`	| Zugangsdaten, nur zusammen |
 | `MAIL_FROM`	| Absender, zum Beispiel noreply@example.com (Pflicht) |
 | `APP_BASE_URL`	| Adresse der Anwendung für die Links in den Mails (Pflicht) |
+| `POST` | `/api/auth/forgot-password` | Code für ein neues Passwort anfordern, schickt eine Mail (`202`) |
+| `POST` | `/api/auth/reset-password` | Neues Passwort mit dem Code aus der Mail festlegen (`200`, `emailVerified`) |
 
 ## Begrenzung von Anfragen
 

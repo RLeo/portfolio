@@ -36,6 +36,17 @@ export class MailService {
     );
   }
 
+  sendPasswordResetMail(to: string, language: Language, code: string) {
+    // The link only fills in the fields of the page. Typing the code works without it.
+    const query = `email=${encodeURIComponent(to)}&code=${code}`;
+    const link = `${this.config.appUrl}/reset-password?${query}`;
+    return this.send(to, this.templates.passwordResetMail(language, code, link));
+  }
+
+  sendNoAccountMail(to: string, language: Language) {
+    return this.send(to, this.templates.noAccountMail(language, `${this.config.appUrl}/register`));
+  }
+
   private async send(to: string, { subject, text }: MailContent): Promise<void> {
     await this.transport.sendMail({ from: this.config.from, to, subject, text });
   }

@@ -28,6 +28,32 @@ export const ENGLISH_MAIL_TEXTS = {
     '',
     'If this was not you, you do not have to do anything.',
   ].join('\n'),
+    mailPasswordResetSubject: 'Reset your password',
+  mailPasswordResetBody: [
+    'Hello,',
+    '',
+    'someone asked to reset the password of the Portfolio account for this email address.',
+    'To choose a new password, enter this code on the "Reset password" page of Portfolio:',
+    '',
+    '{$CODE}',
+    '',
+    'The code works for {$MINUTES} minutes. If you like, this link fills in the code for you:',
+    '',
+    '{$LINK}',
+    '',
+    'If this was not you, you can ignore this email. Your password stays as it is.',
+  ].join('\n'),
+  mailNoAccountSubject: 'There is no account at Portfolio for this address',
+  mailNoAccountBody: [
+    'Hello,',
+    '',
+    'someone asked to reset a password at Portfolio for this email address,',
+    'but there is no account for it. If you want to create one, you can register here:',
+    '',
+    '{$LINK}',
+    '',
+    'If this was not you, you do not have to do anything.',
+  ].join('\n'),
 };
 
 export type MailTextId = keyof typeof ENGLISH_MAIL_TEXTS;

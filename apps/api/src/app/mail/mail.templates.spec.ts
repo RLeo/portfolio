@@ -1,4 +1,4 @@
-import { EMAIL_VERIFICATION_HOURS } from '@portfolio/shared';
+import { EMAIL_VERIFICATION_HOURS, PASSWORD_RESET_MINUTES } from '@portfolio/shared'
 import { createMailTemplates } from './mail.templates';
 
 describe('mail templates', () => {
@@ -46,5 +46,22 @@ describe('mail templates', () => {
     expect(templates.alreadyRegisteredMail('de', 'x').subject).toBe(
       'You already have an account at Portfolio',
     );
+  });
+
+  it('puts code, link and validity into the password reset mail', () => {
+    const { subject, text } = english.passwordResetMail('en', CODE, 'https://app.example.com/reset');
+
+    expect(subject).toBe('Reset your password');
+    expect(text).toContain('ABCD-EFGH-JKLM');
+    expect(text).toContain('https://app.example.com/reset');
+    expect(text).toContain(`${PASSWORD_RESET_MINUTES} minutes`);
+    expect(text).not.toContain('{$');
+  });
+
+  it('puts the registration link into the "no account" mail', () => {
+    const { text } = english.noAccountMail('en', 'https://app.example.com/register');
+
+    expect(text).toContain('https://app.example.com/register');
+    expect(text).not.toContain('{$');
   });
 });

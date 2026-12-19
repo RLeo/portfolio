@@ -52,6 +52,14 @@ describe('loadMailTranslations', () => {
     expect(text).toContain('ABCD-EFGH-JKLM');
     expect(text).toContain('https://app.example.com/x');
     expect(text).not.toContain('{$');
+    
+    const reset = templates.passwordResetMail('de', 'ABCDEFGHJKLM', 'https://app.example.com/r');
+    expect(reset.subject).toContain('zurücksetzen');
+    expect(reset.text).toContain('ABCD-EFGH-JKLM');
+    expect(reset.text).not.toContain('{$');
+    expect(templates.noAccountMail('de', 'https://app.example.com/register').text).toContain(
+      'https://app.example.com/register',
+    );
     expect(templates.alreadyRegisteredMail('de', 'https://app.example.com/login').text).toContain(
       'https://app.example.com/login',
     );

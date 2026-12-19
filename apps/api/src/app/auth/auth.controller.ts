@@ -18,14 +18,17 @@ import {
   isLanguage,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PasswordResetResult,
 } from '@portfolio/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
 import {
   AuthThrottlerGuard,
+  FORGOT_PASSWORD_LIMIT,
   LOGIN_LIMIT,
   REGISTER_LIMIT,
+  RESET_PASSWORD_LIMIT,
   VERIFY_EMAIL_LIMIT,
 } from './auth.throttle';
 
@@ -46,7 +49,8 @@ const readToken = (request: Request) =>
 
 // Deliberately simple: only a confirmation email could prove that an address exists.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/;
-
+const isValidEmail = (address: string) =>
+  address.length <= EMAIL_MAX_LENGTH && EMAIL_PATTERN.test(address);
 const badRequest = (code: ErrorCode, message: string) =>
   new BadRequestException({ code, message } satisfies ApiError);
 
@@ -82,7 +86,7 @@ export class AuthController {
 
     // The frontend checks these rules too, but the API must not rely on it.
     const address = email.trim();
-    if (address.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(address)) {
+    if (!isValidEmail(address)) {
       throw badRequest('auth.invalid_email', 'email is not a valid address');
     }
     const name = displayName.trim();
@@ -113,6 +117,47 @@ export class AuthController {
       throw badRequest('auth.missing_fields', 'email and code are required');
     }
     await this.auth.verifyEmail(email, code);
+  }
+
+  // Open to everyone. The answer is always the same; the code is sent by email.
+  @Post('forgot-password')
+  @HttpCode(202)
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(FORGOT_PASSWORD_LIMIT)
+  async forgotPassword(@Body() body: { email?: unknown; language?: unknown } | undefined) {
+    const { email, language } = body ?? {};
+    if (typeof email !== 'string') {
+      throw badRequest('auth.missing_fields', 'email is required');
+    }
+    const address = email.trim();
+    if (!isValidEmail(address)) {
+      throw badRequest('auth.invalid_email', 'email is not a valid address');
+    }
+
+    await this.auth.requestPasswordReset(address, isLanguage(language) ? language : 'en');
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(RESET_PASSWORD_LIMIT)
+  async resetPassword(
+    @Body()
+    body: { email?: unknown; code?: unknown; password?: unknown; language?: unknown } | undefined,
+  ): Promise<PasswordResetResult> {
+    const { email, code, password, language } = body ?? {};
+    if (typeof email !== 'string' || typeof code !== 'string' || typeof password !== 'string') {
+      throw badRequest('auth.missing_fields', 'email, code and password are required');
+    }
+    // Checked before the code, so that a bad password does not use up a guess.
+    if (!isValidPassword(password)) {
+      throw badRequest(
+        'auth.invalid_new_password',
+        `password needs ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`,
+      );
+    }
+
+    return this.auth.resetPassword(email, code, password, isLanguage(language) ? language : 'en');
   }
 
   @Post('login')

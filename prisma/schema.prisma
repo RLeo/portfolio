@@ -20,6 +20,7 @@ enum Role {
 
 enum TokenPurpose {
   EMAIL_VERIFICATION
+  PASSWORD_RESET
 }
 
 model User {

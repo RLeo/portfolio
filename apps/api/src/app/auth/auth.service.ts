@@ -10,6 +10,8 @@ import {
   ApiError,
   EMAIL_VERIFICATION_HOURS,
   Language,
+  PASSWORD_RESET_MINUTES,
+  PasswordResetResult,
   isVerificationCode,
   normalizeVerificationCode,
 } from '@portfolio/shared';
@@ -22,7 +24,13 @@ import {
 } from './token';
 
 export const SESSION_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
-const EMAIL_VERIFICATION_MAX_AGE_MS = EMAIL_VERIFICATION_HOURS * 60 * 60 * 1000;
+// The two things a code can be used for, and how long it works.
+type CodePurpose = 'EMAIL_VERIFICATION' | 'PASSWORD_RESET';
+const CODE_MAX_AGE_MS: Record<CodePurpose, number> = {
+  EMAIL_VERIFICATION: EMAIL_VERIFICATION_HOURS * 60 * 60 * 1000,
+  PASSWORD_RESET: PASSWORD_RESET_MINUTES * 60 * 1000,
+};
+
 // Wrong codes allowed per code. The code is short, so guessing must be stopped early.
 export const MAX_VERIFICATION_ATTEMPTS = 5;
 
@@ -32,6 +40,13 @@ interface PublicUserSource {
   email: string;
   displayName: string;
   role: string;
+}
+
+// The owner of a code that was entered right.
+interface CodeOwner {
+  id: string;
+  email: string;
+  emailVerifiedAt: Date | null;
 }
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
@@ -87,7 +102,7 @@ export class AuthService {
             data: { email: address, displayName, passwordHash },
           });
 
-      const code = await this.createVerificationCode(user.id);
+      const code = await this.issueCode(user.id, 'EMAIL_VERIFICATION');
       this.sendInBackground(this.mail.sendVerificationMail(address, language, code));
     } catch (error) {
       // P2002: unique constraint. Another request registered the same address at the
@@ -101,26 +116,71 @@ export class AuthService {
    * and an unknown address all give the same answer.
    */
   async verifyEmail(email: string, code: string): Promise<void> {
-    const normalized = normalizeVerificationCode(code);
-    // A typo in the length or characters does not use up an attempt.
-    const userId = isVerificationCode(normalized) ? await this.checkCode(email, normalized) : null;
-    if (!userId) {
-      throw new BadRequestException({
-        code: 'auth.invalid_token',
-        message: 'The code is wrong or has expired',
-      } satisfies ApiError);
-    }
+    const owner = await this.findCodeOwner(email, code, 'EMAIL_VERIFICATION');
 
     // Both or nothing. The code is used up afterwards.
     await this.prisma.$transaction([
       this.prisma.user.update({
-        where: { id: userId },
+        where: { id: owner.id },
         data: { emailVerifiedAt: new Date() },
       }),
       this.prisma.oneTimeToken.deleteMany({
-        where: { userId, purpose: 'EMAIL_VERIFICATION' },
+        where: { userId: owner.id, purpose: 'EMAIL_VERIFICATION' },
       }),
     ]);
+  }
+
+  /**
+   * Sends a code for a new password. The caller always gets the same answer, so nobody
+   * can find out which addresses are registered. It works for accounts that were never
+   * confirmed too: the person may have lost the password right after registering.
+   */
+  async requestPasswordReset(email: string, language: Language): Promise<void> {
+    const address = normalizeEmail(email);
+    const user = await this.prisma.user.findUnique({ where: { email: address } });
+
+    if (!user?.isActive) {
+      // The other case hashes a code too. Do the same work here, so the time shows nothing.
+      await hash(createVerificationCode());
+      // A disabled account gets nothing. An unknown address hears that there is no account.
+      if (!user) this.sendInBackground(this.mail.sendNoAccountMail(address, language));
+      return;
+    }
+
+    const code = await this.issueCode(user.id, 'PASSWORD_RESET');
+    this.sendInBackground(this.mail.sendPasswordResetMail(address, language, code));
+  }
+
+  /**
+   * Sets a new password with the code from the email and logs the account out everywhere.
+   * If the address was never confirmed, it stays unconfirmed and gets a new confirmation
+   * code, to be entered before the first login.
+   */
+  async resetPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+    language: Language,
+  ): Promise<PasswordResetResult> {
+    const owner = await this.findCodeOwner(email, code, 'PASSWORD_RESET');
+    const passwordHash = await hash(newPassword);
+
+    // All or nothing. Everyone who was logged in with the old password is logged out.
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: owner.id }, data: { passwordHash } }),
+      this.prisma.oneTimeToken.deleteMany({
+        where: { userId: owner.id, purpose: 'PASSWORD_RESET' },
+      }),
+      this.prisma.session.deleteMany({ where: { userId: owner.id } }),
+    ]);
+
+    if (!owner.emailVerifiedAt) {
+      const verificationCode = await this.issueCode(owner.id, 'EMAIL_VERIFICATION');
+      this.sendInBackground(
+        this.mail.sendVerificationMail(owner.email, language, verificationCode),
+      );
+    }
+    return { emailVerified: owner.emailVerifiedAt !== null };
   }
 
   async login(email: string, password: string) {
@@ -198,38 +258,61 @@ export class AuthService {
     ]);
   }
 
-  private async createVerificationCode(userId: string) {
+
+  private async issueCode(userId: string, purpose: CodePurpose) {
     const code = createVerificationCode();
     const codeHash = await hash(code);
-    // Both or nothing. An older code of the same person stops working.
+    // Both or nothing. An older code of the same kind for the same person stops working.
     await this.prisma.$transaction([
-      this.prisma.oneTimeToken.deleteMany({
-        where: { userId, purpose: 'EMAIL_VERIFICATION' },
-      }),
+      this.prisma.oneTimeToken.deleteMany({ where: { userId, purpose } }),
       this.prisma.oneTimeToken.create({
         data: {
           tokenHash: codeHash,
-          purpose: 'EMAIL_VERIFICATION',
+          purpose,
           userId,
-          expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_MAX_AGE_MS),
+          expiresAt: new Date(Date.now() + CODE_MAX_AGE_MS[purpose]),
         },
       }),
     ]);
     return code;
   }
 
-  /** The id of the user if the code is right, otherwise null. */
-  private async checkCode(email: string, code: string): Promise<string | null> {
+  /**
+   * The owner of the code, or an error. A wrong, expired or used up code and an unknown
+   * address all give the same answer.
+   */
+  private async findCodeOwner(
+    email: string,
+    code: string,
+    purpose: CodePurpose,
+  ): Promise<CodeOwner> {
+    const normalized = normalizeVerificationCode(code);
+    // A typo in the length or characters does not use up an attempt.
+    const owner = isVerificationCode(normalized)
+      ? await this.checkCode(email, normalized, purpose)
+      : null;
+    if (!owner) {
+      throw new BadRequestException({
+        code: 'auth.invalid_token',
+        message: 'The code is wrong or has expired',
+      } satisfies ApiError);
+    }
+    return owner;
+  }
+
+  private async checkCode(
+    email: string,
+    code: string,
+    purpose: CodePurpose,
+  ): Promise<CodeOwner | null> {
     const user = await this.prisma.user.findUnique({
       where: { email: normalizeEmail(email) },
     });
     const stored = user
-      ? await this.prisma.oneTimeToken.findFirst({
-          where: { userId: user.id, purpose: 'EMAIL_VERIFICATION' },
-        })
+      ? await this.prisma.oneTimeToken.findFirst({ where: { userId: user.id, purpose } })
       : null;
 
-    if (!user || !stored || stored.expiresAt < new Date()) {
+    if (!user?.isActive || !stored || stored.expiresAt < new Date()) {
       // Hash anyway, so that unknown addresses take as long as known ones.
       await verify(await this.dummyHash, code);
       return null;
@@ -243,7 +326,7 @@ export class AuthService {
     });
     if (attempts > MAX_VERIFICATION_ATTEMPTS) return null;
 
-    return (await verify(stored.tokenHash, code)) ? user.id : null;
+    return (await verify(stored.tokenHash, code)) ? user : null;
   }
 
   // The answer must not wait for the mail server: it would show whether the address

@@ -6,8 +6,10 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { 
   AuthThrottlerGuard, 
+  FORGOT_PASSWORD_LIMIT, 
   LOGIN_LIMIT, 
   REGISTER_LIMIT, 
+  RESET_PASSWORD_LIMIT, 
   VERIFY_EMAIL_LIMIT 
 } from './auth.throttle';
 
@@ -15,7 +17,13 @@ import {
 // Real HTTP requests against the real controller, only the service is replaced.
 describe('request limits', () => {
   const user = { id: '1', email: 'a@b.de', displayName: 'Ada', role: 'USER' };
-  const auth = { login: jest.fn(), register: jest.fn(), verifyEmail: jest.fn() };
+  const auth = {
+    login: jest.fn(),
+    register: jest.fn(),
+    verifyEmail: jest.fn(),
+    requestPasswordReset: jest.fn(),
+    resetPassword: jest.fn(),
+  };
   let app: NestExpressApplication;
   let baseUrl: string;
 
@@ -86,5 +94,24 @@ describe('request limits', () => {
     await useUp(verify, VERIFY_EMAIL_LIMIT.default.limit, '10.0.0.1');
 
     expect((await verify('10.0.0.1')).status).toBe(429);
+  });
+
+  it('blocks requests for reset codes, strictly, as every one of them sends an email', async () => {
+    const forgot = (clientIp: string) => post('forgot-password', clientIp, { email: 'a@b.de' });
+    await useUp(forgot, FORGOT_PASSWORD_LIMIT.default.limit, '10.0.0.1');
+
+    expect((await forgot('10.0.0.1')).status).toBe(429);
+  });
+
+  it('blocks guessing of the reset code', async () => {
+    const reset = (clientIp: string) =>
+      post('reset-password', clientIp, {
+        email: 'a@b.de',
+        code: 'ABCDEFGHJKLM',
+        password: 'a-long-password',
+      });
+    await useUp(reset, RESET_PASSWORD_LIMIT.default.limit, '10.0.0.1');
+
+    expect((await reset('10.0.0.1')).status).toBe(429);
   });
 });

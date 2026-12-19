@@ -25,8 +25,12 @@ describe('AuthService', () => {
     },
     $transaction: jest.fn(),
   };
-  const mail = { sendVerificationMail: jest.fn(), sendAlreadyRegisteredMail: jest.fn() };
-
+  const mail = {
+    sendVerificationMail: jest.fn(),
+    sendAlreadyRegisteredMail: jest.fn(),
+    sendPasswordResetMail: jest.fn(),
+    sendNoAccountMail: jest.fn(),
+  };
   let service: AuthService;
   let passwordHash: string;
 
@@ -50,6 +54,8 @@ describe('AuthService', () => {
     jest.resetAllMocks();
     mail.sendVerificationMail.mockResolvedValue(undefined);
     mail.sendAlreadyRegisteredMail.mockResolvedValue(undefined);
+    mail.sendPasswordResetMail.mockResolvedValue(undefined);
+    mail.sendNoAccountMail.mockResolvedValue(undefined);
     prisma.$transaction.mockResolvedValue([]);
     service = new AuthService(prisma as unknown as PrismaService, mail as unknown as MailService);
   });
@@ -202,6 +208,12 @@ describe('AuthService', () => {
       });
     });
 
+    it('rejects the code of a disabled account', async () => {
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2', isActive: false }));
+      await expectRejected(service.verifyEmail('ada@example.com', CODE));
+      expect(prisma.oneTimeToken.update).not.toHaveBeenCalled();
+    });
+
     it('rejects every code once the limit of guesses is used up, even the right one', async () => {
       prisma.oneTimeToken.update.mockResolvedValue({ attempts: 6 });
 
@@ -239,6 +251,167 @@ describe('AuthService', () => {
         expect(prisma.oneTimeToken.update).not.toHaveBeenCalled();
       },
     );
+  });
+
+  describe('requestPasswordReset', () => {
+    const request = () => service.requestPasswordReset(' Ada@Example.com ', 'de');
+
+    it.each([
+      ['a confirmed account', new Date()],
+      ['an account that was never confirmed', null],
+    ])('sends a reset code for %s', async (_name, emailVerifiedAt) => {
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2', emailVerifiedAt }));
+      const before = Date.now();
+
+      await request();
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'ada@example.com' } });
+      const [, , code] = mail.sendPasswordResetMail.mock.calls[0];
+      expect(isVerificationCode(code)).toBe(true);
+      expect(mail.sendPasswordResetMail).toHaveBeenCalledWith('ada@example.com', 'de', code);
+      const { data } = prisma.oneTimeToken.create.mock.calls[0][0];
+      expect(data).toMatchObject({ purpose: 'PASSWORD_RESET', userId: '2' });
+      expect(await verify(data.tokenHash, code)).toBe(true); // only the hash is stored
+      const hour = 60 * 60 * 1000;
+      expect(data.expiresAt.getTime()).toBeGreaterThanOrEqual(before + hour);
+      expect(data.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + hour);
+      expect(prisma.oneTimeToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'PASSWORD_RESET' }, // an older reset code stops working
+      });
+    });
+
+    it('tells an unknown address that there is no account, and creates nothing', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(request()).resolves.toBeUndefined();
+
+      expect(mail.sendNoAccountMail).toHaveBeenCalledWith('ada@example.com', 'de');
+      expect(prisma.oneTimeToken.create).not.toHaveBeenCalled();
+      expect(mail.sendPasswordResetMail).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing at all for a disabled account', async () => {
+      prisma.user.findUnique.mockResolvedValue(user({ isActive: false }));
+
+      await expect(request()).resolves.toBeUndefined();
+
+      expect(prisma.oneTimeToken.create).not.toHaveBeenCalled();
+      expect(mail.sendPasswordResetMail).not.toHaveBeenCalled();
+      expect(mail.sendNoAccountMail).not.toHaveBeenCalled();
+    });
+
+    it('does not fail when the mail cannot be sent', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      prisma.user.findUnique.mockResolvedValue(user());
+      mail.sendPasswordResetMail.mockRejectedValue(new Error('connection refused'));
+
+      await expect(request()).resolves.toBeUndefined();
+      await new Promise(process.nextTick); // the mail is sent in the background
+
+      expect(logged).toHaveBeenCalledWith('Could not send an email: connection refused');
+    });
+  });
+
+  describe('resetPassword', () => {
+    const CODE = 'ABCDEFGHJKLM';
+    let stored: Record<string, unknown>;
+    const reset = (password = 'a-new-long-password') =>
+      service.resetPassword('ada@example.com', 'abcd-efgh-jklm', password, 'de');
+
+    beforeEach(async () => {
+      stored = {
+        id: 't1',
+        userId: '2',
+        purpose: 'PASSWORD_RESET',
+        tokenHash: await hash(CODE),
+        expiresAt: new Date(Date.now() + 60_000),
+        attempts: 0,
+      };
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2' }));
+      prisma.oneTimeToken.findFirst.mockResolvedValue(stored);
+      prisma.oneTimeToken.update.mockResolvedValue({ attempts: 1 });
+    });
+
+    it('looks for a reset code, not for a confirmation code', async () => {
+      await reset();
+
+      expect(prisma.oneTimeToken.findFirst).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'PASSWORD_RESET' },
+      });
+    });
+
+    it('sets the new password, uses up the code and logs the account out everywhere', async () => {
+      await expect(reset()).resolves.toEqual({ emailVerified: true });
+
+      const { where, data } = prisma.user.update.mock.calls[0][0];
+      expect(where).toEqual({ id: '2' });
+      expect(await verify(data.passwordHash, 'a-new-long-password')).toBe(true);
+      expect(data).not.toHaveProperty('emailVerifiedAt');
+      expect(prisma.oneTimeToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'PASSWORD_RESET' },
+      });
+      expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: '2' } });
+      expect(mail.sendVerificationMail).not.toHaveBeenCalled();
+    });
+
+    it('keeps an unconfirmed account unconfirmed and sends a new confirmation code', async () => {
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2', emailVerifiedAt: null }));
+
+      await expect(reset()).resolves.toEqual({ emailVerified: false });
+
+      expect(prisma.user.update.mock.calls[0][0].data).not.toHaveProperty('emailVerifiedAt');
+      const [, , verificationCode] = mail.sendVerificationMail.mock.calls[0];
+      expect(mail.sendVerificationMail).toHaveBeenCalledWith(
+        'admin@example.com', // the address stored for the account
+        'de',
+        verificationCode,
+      );
+      const { data } = prisma.oneTimeToken.create.mock.calls[0][0];
+      expect(data).toMatchObject({ purpose: 'EMAIL_VERIFICATION', userId: '2' });
+      expect(await verify(data.tokenHash, verificationCode)).toBe(true);
+    });
+
+    it('changes nothing and counts the guess when the code is wrong', async () => {
+      const result = service.resetPassword(
+        'ada@example.com',
+        'ZZZZ-ZZZZ-ZZZZ',
+        'a-new-long-password',
+        'de',
+      );
+
+      await expect(result).rejects.toThrow(BadRequestException);
+      await expect(result).rejects.toMatchObject({ response: { code: 'auth.invalid_token' } });
+      expect(prisma.oneTimeToken.update).toHaveBeenCalled();
+      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(prisma.session.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects every code once the limit of guesses is used up, even the right one', async () => {
+      prisma.oneTimeToken.update.mockResolvedValue({ attempts: 6 });
+
+      await expect(reset()).rejects.toThrow(BadRequestException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an expired code, an unknown address and a malformed code the same way', async () => {
+      stored['expiresAt'] = new Date(Date.now() - 1000);
+      await expect(reset()).rejects.toMatchObject({ response: { code: 'auth.invalid_token' } });
+
+      prisma.user.findUnique.mockResolvedValue(null);
+      await expect(reset()).rejects.toMatchObject({ response: { code: 'auth.invalid_token' } });
+
+      await expect(
+        service.resetPassword('ada@example.com', 'ABC', 'a-new-long-password', 'de'),
+      ).rejects.toMatchObject({ response: { code: 'auth.invalid_token' } });
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('does not accept a confirmation code for a reset', async () => {
+      prisma.oneTimeToken.findFirst.mockResolvedValue(null); // only a confirmation code exists
+
+      await expect(reset()).rejects.toThrow(BadRequestException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('login', () => {

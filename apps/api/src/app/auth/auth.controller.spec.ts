@@ -4,7 +4,7 @@ import { AuthController } from './auth.controller';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
 
 describe('AuthController', () => {
-  const auth = { register: jest.fn(), login: jest.fn(), findUser: jest.fn(), logout: jest.fn() };
+  const auth = { register: jest.fn(), login: jest.fn(), findUser: jest.fn(), logout: jest.fn(), verifyEmail: jest.fn() };
   const response = { cookie: jest.fn(), clearCookie: jest.fn() };
   const controller = new AuthController(auth as unknown as AuthService);
   const res = response as unknown as Response;
@@ -14,19 +14,50 @@ describe('AuthController', () => {
 
   beforeEach(() => jest.resetAllMocks());
 
-  describe('register', () => {
+  describe('verifyEmail', () => {
+    it('passes on email and code', async () => {
+      await controller.verifyEmail({ email: 'ada@example.com', code: 'ABCD-EFGH-JKLM' });
+
+      expect(auth.verifyEmail).toHaveBeenCalledWith('ada@example.com', 'ABCD-EFGH-JKLM');
+    });
+
+    it.each([
+      undefined,
+      {},
+      { email: 'ada@example.com' },
+      { code: 'ABCDEFGHJKLM' },
+      { email: 42, code: 'ABCDEFGHJKLM' },
+    ])('rejects the body %j', async (body) => {
+      await expect(controller.verifyEmail(body)).rejects.toMatchObject({
+        response: { code: 'auth.missing_fields' },
+      });
+      expect(auth.verifyEmail).not.toHaveBeenCalled();
+    });
+  });
+
+    describe('register', () => {
     const input = { email: ' ada@example.com ', displayName: ' Ada ', password: 'a-long-password' };
 
-    it('creates the account and sets the session cookie', async () => {
-      auth.register.mockResolvedValue({ token: 'abc', user });
+    it('passes on cleaned-up data and sets no cookie', async () => {
+      await expect(controller.register({ ...input, language: 'de' })).resolves.toBeUndefined();
 
-      await expect(controller.register(input, res)).resolves.toEqual(user);
-      expect(auth.register).toHaveBeenCalledWith('ada@example.com', 'Ada', 'a-long-password');
-      expect(response.cookie).toHaveBeenCalledWith('session', 'abc', {
-        ...cookieOptions,
-        maxAge: SESSION_MAX_AGE_MS,
-      });
+      expect(auth.register).toHaveBeenCalledWith('ada@example.com', 'Ada', 'a-long-password', 'de');
+      expect(response.cookie).not.toHaveBeenCalled();
     });
+
+    it.each([undefined, 'fr', 42])(
+      'writes the emails in English for the language %j',
+      async (language) => {
+        await controller.register({ ...input, language });
+
+        expect(auth.register).toHaveBeenCalledWith(
+          'ada@example.com',
+          'Ada',
+          'a-long-password',
+          'en',
+        );
+      },
+    );
 
     it.each([
       ['auth.missing_fields', { displayName: undefined }],
@@ -37,12 +68,14 @@ describe('AuthController', () => {
       ['auth.invalid_new_password', { password: 'short' }],
       ['auth.invalid_new_password', { password: 'a'.repeat(129) }],
     ])('rejects with %s: %o', async (code, change) => {
-      await expect(controller.register({ ...input, ...change }, res)).rejects.toMatchObject({
+      await expect(controller.register({ ...input, ...change })).rejects.toMatchObject({
         response: { code },
       });
       expect(auth.register).not.toHaveBeenCalled();
     });
   });
+
+
 
   describe('login', () => {
     it('sets the session cookie and returns the user without the token', async () => {

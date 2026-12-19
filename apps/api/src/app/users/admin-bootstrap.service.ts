@@ -26,6 +26,7 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
         passwordHash: await hash(password), // The default is argon2id
         displayName: 'Admin',
         role: 'ADMIN',
+        emailVerifiedAt: new Date(), // the first admin has no confirmation mail
       },
     });
     this.logger.log('Admin user created');

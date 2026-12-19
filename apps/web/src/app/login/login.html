@@ -2,6 +2,17 @@
 
 <form novalidate (submit)="onSubmit($event)">
   <p class="form-error" role="alert">{{ error() }}</p>
+  
+  @if (needsConfirmation()) {
+    <p>
+      <a
+        routerLink="/verify-email"
+        [queryParams]="{ email: loginForm.email().value() }"
+        i18n="@@toConfirm"
+        >Enter the confirmation code</a
+      >
+    </p>
+  }
 
   @let emailInvalid = loginForm.email().touched() && loginForm.email().invalid();
   <div class="field">

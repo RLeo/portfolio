@@ -73,7 +73,7 @@ describe('Login', () => {
     login.mockRejectedValue(
       new HttpErrorResponse({ status: 401, error: { code: 'auth.invalid_credentials' } }),
     );
-    const { find, type, send, navigate } = await render();
+    const { element, find, type, send, navigate } = await render();
 
     type('#email', 'ada@example.com');
     type('#password', 'wrong');
@@ -81,5 +81,22 @@ describe('Login', () => {
 
     expect(find('[role=alert]').textContent).toContain('Invalid email or password.');
     expect(navigate).not.toHaveBeenCalled();
+    expect(element.querySelector('a[href^="/verify-email"]')).toBeNull();
+  });
+
+  it('leads to the confirmation page when the email address is not confirmed yet', async () => {
+    login.mockRejectedValue(
+      new HttpErrorResponse({ status: 403, error: { code: 'auth.email_not_verified' } }),
+    );
+    const { element, find, type, send } = await render();
+
+    type('#email', 'ada@example.com');
+    type('#password', 'secret');
+    await send();
+
+    expect(find('[role=alert]').textContent).toContain('not confirmed yet');
+    expect(element.querySelector('a[href^="/verify-email"]')?.getAttribute('href')).toBe(
+      '/verify-email?email=ada@example.com',
+    );
   });
 });

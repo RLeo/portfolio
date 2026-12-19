@@ -1,0 +1,82 @@
+<h1 #heading tabindex="-1" i18n="@@verifyEmailHeading">Confirm email address</h1>
+
+@if (confirmed()) {
+  <section aria-labelledby="done-heading">
+    <h2 #doneHeading id="done-heading" tabindex="-1" i18n="@@verifyEmailDoneHeading">
+      Email address confirmed
+    </h2>
+    <p i18n="@@verifyEmailDone">You can sign in now.</p>
+    <p>
+      <a routerLink="/login" i18n="@@toLoginNow">Go to sign in</a>
+    </p>
+  </section>
+} @else {
+  <p i18n="@@verifyEmailIntro">
+    We have sent you an email with a code. Copy the code from it and enter it here together with
+    your email address. The code works for {{ hours }} hours.
+  </p>
+
+  <form novalidate (submit)="onSubmit($event)">
+    <p class="form-error" role="alert">{{ error() }}</p>
+
+    @let emailInvalid = confirmForm.email().touched() && confirmForm.email().invalid();
+    <div class="field">
+      <label for="email" i18n="@@emailLabel">Email</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="email"
+        [formField]="confirmForm.email"
+        [attr.aria-invalid]="emailInvalid"
+        [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
+      />
+      @if (emailInvalid) {
+        <span class="field-error" id="email-error" i18n="@@emailInvalid">
+          Please enter a valid email address.
+        </span>
+      }
+    </div>
+
+    @let codeInvalid = confirmForm.code().touched() && confirmForm.code().invalid();
+    <div class="field">
+      <label for="code" i18n="@@codeLabel">Code</label>
+      <input
+        id="code"
+        type="text"
+        class="code"
+        autocomplete="one-time-code"
+        autocapitalize="characters"
+        spellcheck="false"
+        [formField]="confirmForm.code"
+        [attr.aria-invalid]="codeInvalid"
+        [attr.aria-describedby]="codeInvalid ? 'code-hint code-error' : 'code-hint'"
+      />
+      <span class="hint" id="code-hint" [class.invalid]="codeInvalid" i18n="@@codeHint">
+        The code has {{ codeLength }} letters and numbers, for example ABCDE-FGHJK. Spaces and
+        dashes do not matter.
+      </span>
+      @if (codeInvalid) {
+        <span class="field-error" id="code-error" i18n="@@codeInvalid">
+          Please enter the code from the email.
+        </span>
+      }
+    </div>
+
+    <!-- aria-disabled instead of disabled: the button keeps the keyboard focus. -->
+    <button type="submit" class="button" [attr.aria-disabled]="confirmForm().submitting()">
+      @if (confirmForm().submitting()) {
+        <ng-container i18n="@@confirmingEmail">Confirming…</ng-container>
+      } @else {
+        <ng-container i18n="@@confirmEmail">Confirm</ng-container>
+      }
+    </button>
+  </form>
+
+  <p i18n="@@verifyEmailHint">
+    Nothing arrived? Look in your spam folder. If this address already has an account, the email
+    says so.
+  </p>
+  <p>
+    <a routerLink="/register" i18n="@@toRegisterAgain">Register again to get a new code</a>
+  </p>
+}

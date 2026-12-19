@@ -1,16 +1,32 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import { hash } from '@node-rs/argon2';
+import { 
+  BadRequestException, 
+  ForbiddenException, 
+  Logger, 
+  UnauthorizedException 
+} from '@nestjs/common';
+import { hash, verify } from '@node-rs/argon2';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
+import { MailService } from '../mail/mail.service';
+import { isVerificationCode } from '@portfolio/shared';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 describe('AuthService', () => {
   const prisma = {
-    user: { findUnique: jest.fn(), create: jest.fn() },
+    user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
     session: { create: jest.fn(), deleteMany: jest.fn(), findUnique: jest.fn() },
+    oneTimeToken: {
+      create: jest.fn(),
+      deleteMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    $transaction: jest.fn(),
   };
+  const mail = { sendVerificationMail: jest.fn(), sendAlreadyRegisteredMail: jest.fn() };
+
   let service: AuthService;
   let passwordHash: string;
 
@@ -20,6 +36,7 @@ describe('AuthService', () => {
     displayName: 'Admin',
     role: 'ADMIN',
     isActive: true,
+    emailVerifiedAt: new Date(),
     passwordHash,
     ...overrides,
   });
@@ -31,42 +48,197 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    service = new AuthService(prisma as unknown as PrismaService);
+    mail.sendVerificationMail.mockResolvedValue(undefined);
+    mail.sendAlreadyRegisteredMail.mockResolvedValue(undefined);
+    prisma.$transaction.mockResolvedValue([]);
+    service = new AuthService(prisma as unknown as PrismaService, mail as unknown as MailService);
   });
 
   describe('register', () => {
-    const register = () => service.register('Ada@Example.com', 'Ada', 'a-long-password');
+    const register = () => service.register('Ada@Example.com', 'Ada', 'a-long-password', 'de');
+    const newUser = user({ id: '2', emailVerifiedAt: null });
 
-    it('stores a normalized email and a password hash, then starts a session', async () => {
-      prisma.user.create.mockResolvedValue(user({ role: 'USER' }));
+    it('stores an unconfirmed account with a normalized email and a password hash', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockResolvedValue(newUser);
 
-      const result = await register();
+      await register();
 
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'ada@example.com' } });
       const { data } = prisma.user.create.mock.calls[0][0];
       expect(data).toEqual({
         email: 'ada@example.com',
         displayName: 'Ada',
         passwordHash: expect.stringMatching(/^\$argon2id\$/),
       });
-      expect(prisma.session.create).toHaveBeenCalled();
-      expect(result.user).not.toHaveProperty('passwordHash');
+      expect(prisma.session.create).not.toHaveBeenCalled(); // no login before the confirmation
     });
 
-    it('rejects an email that is already registered', async () => {
+    it('stores only the hash of the code, with an expiry date, and mails the code', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockResolvedValue(newUser);
+      const before = Date.now();
+
+      await register();
+
+      const [, , code] = mail.sendVerificationMail.mock.calls[0];
+      expect(isVerificationCode(code)).toBe(true);
+      expect(mail.sendVerificationMail).toHaveBeenCalledWith('ada@example.com', 'de', code);
+      const { data } = prisma.oneTimeToken.create.mock.calls[0][0];
+      expect(data).toMatchObject({ purpose: 'EMAIL_VERIFICATION', userId: '2' });
+      expect(data.tokenHash).not.toContain(code);
+      expect(await verify(data.tokenHash, code)).toBe(true);
+      const day = 24 * 60 * 60 * 1000;
+      expect(data.expiresAt.getTime()).toBeGreaterThanOrEqual(before + day);
+      expect(data.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + day);
+      expect(prisma.oneTimeToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'EMAIL_VERIFICATION' },
+      });
+    });
+
+    it('tells the owner of a confirmed address by mail and creates nothing', async () => {
+      prisma.user.findUnique.mockResolvedValue(user());
+
+      await expect(register()).resolves.toBeUndefined();
+
+      expect(mail.sendAlreadyRegisteredMail).toHaveBeenCalledWith('ada@example.com', 'de');
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(mail.sendVerificationMail).not.toHaveBeenCalled();
+    });
+
+    it('overwrites a registration that was never confirmed and sends a new link', async () => {
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2', emailVerifiedAt: null }));
+      prisma.user.update.mockResolvedValue(newUser);
+
+      await register();
+
+      const { where, data } = prisma.user.update.mock.calls[0][0];
+      expect(where).toEqual({ id: '2' });
+      expect(data).toEqual({
+        displayName: 'Ada',
+        passwordHash: expect.stringMatching(/^\$argon2id\$/),
+      });
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(mail.sendVerificationMail).toHaveBeenCalled();
+    });
+
+    it('stays quiet when another request registered the same address at the same moment', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockRejectedValue({ code: 'P2002' });
 
-      const result = register();
+      await expect(register()).resolves.toBeUndefined();
 
-      await expect(result).rejects.toThrow(ConflictException);
-      await expect(result).rejects.toMatchObject({ response: { code: 'auth.email_taken' } });
-      expect(prisma.session.create).not.toHaveBeenCalled();
+      expect(mail.sendVerificationMail).not.toHaveBeenCalled();
     });
 
     it('passes on other database errors', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockRejectedValue(new Error('connection lost'));
 
       await expect(register()).rejects.toThrow('connection lost');
     });
+
+    it('does not fail when the mail cannot be sent, and logs it without the token', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.create.mockResolvedValue(newUser);
+      mail.sendVerificationMail.mockRejectedValue(new Error('connection refused'));
+
+      await expect(register()).resolves.toBeUndefined();
+      await new Promise(process.nextTick); // the mail is sent in the background
+
+      expect(logged).toHaveBeenCalledWith('Could not send an email: connection refused');
+    });
+  });
+
+  describe('verifyEmail', () => {
+    const CODE = 'ABCDEFGHJKLM';
+    let stored: Record<string, unknown>;
+
+    beforeEach(async () => {
+      stored = {
+        id: 't1',
+        userId: '2',
+        purpose: 'EMAIL_VERIFICATION',
+        tokenHash: await hash(CODE),
+        expiresAt: new Date(Date.now() + 60_000),
+        attempts: 0,
+      };
+      prisma.user.findUnique.mockResolvedValue(user({ id: '2', emailVerifiedAt: null }));
+      prisma.oneTimeToken.findFirst.mockResolvedValue(stored);
+      prisma.oneTimeToken.update.mockResolvedValue({ attempts: 1 });
+    });
+
+    const expectRejected = async (result: Promise<void>) => {
+      await expect(result).rejects.toThrow(BadRequestException);
+      await expect(result).rejects.toMatchObject({ response: { code: 'auth.invalid_token' } });
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    };
+
+    it('confirms the address and uses up the code, also if it is typed in groups', async () => {
+      await service.verifyEmail(' Ada@Example.com ', 'abcd-efgh-jklm');
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'ada@example.com' } });
+      expect(prisma.oneTimeToken.findFirst).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'EMAIL_VERIFICATION' },
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: '2' },
+        data: { emailVerifiedAt: expect.any(Date) },
+      });
+      expect(prisma.oneTimeToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: '2', purpose: 'EMAIL_VERIFICATION' },
+      });
+    });
+
+    it('counts every guess, a wrong one is rejected', async () => {
+      await expectRejected(service.verifyEmail('ada@example.com', 'ZZZZZZZZZZZZ'));
+
+      expect(prisma.oneTimeToken.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+    });
+
+    it('rejects every code once the limit of guesses is used up, even the right one', async () => {
+      prisma.oneTimeToken.update.mockResolvedValue({ attempts: 6 });
+
+      await expectRejected(service.verifyEmail('ada@example.com', CODE));
+    });
+
+    it('allows the last of the five guesses', async () => {
+      prisma.oneTimeToken.update.mockResolvedValue({ attempts: 5 });
+
+      await expect(service.verifyEmail('ada@example.com', CODE)).resolves.toBeUndefined();
+    });
+
+    it('rejects an expired code without counting', async () => {
+      stored['expiresAt'] = new Date(Date.now() - 1000);
+
+      await expectRejected(service.verifyEmail('ada@example.com', CODE));
+      expect(prisma.oneTimeToken.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown address and an address without code in the same way', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      await expectRejected(service.verifyEmail('nobody@example.com', CODE));
+
+      prisma.user.findUnique.mockResolvedValue(user());
+      prisma.oneTimeToken.findFirst.mockResolvedValue(null);
+      await expectRejected(service.verifyEmail('ada@example.com', CODE));
+    });
+
+    it.each(['', 'ABC', 'ABCDEFGHJ0', 'ABCDEFGHJKLMN'])(
+      'rejects the malformed code "%s" without looking anything up',
+      async (code) => {
+        await expectRejected(service.verifyEmail('ada@example.com', code));
+
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        expect(prisma.oneTimeToken.update).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('login', () => {
@@ -100,6 +272,19 @@ describe('AuthService', () => {
       expect(prisma.session.deleteMany).toHaveBeenCalledWith({
         where: { userId: '1', expiresAt: { lt: expect.any(Date) } },
       });
+    });
+
+    it('does not log in an unconfirmed account, but only says so for the right password', async () => {
+      prisma.user.findUnique.mockResolvedValue(user({ emailVerifiedAt: null }));
+
+      const result = service.login('admin@example.com', 'a-long-password');
+
+      await expect(result).rejects.toThrow(ForbiddenException);
+      await expect(result).rejects.toMatchObject({ response: { code: 'auth.email_not_verified' } });
+      expect(prisma.session.create).not.toHaveBeenCalled();
+      await expect(service.login('admin@example.com', 'wrong')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it.each([

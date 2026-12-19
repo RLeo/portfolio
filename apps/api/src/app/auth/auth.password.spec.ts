@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { MailService } from '../mail/mail.service';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -15,8 +16,9 @@ describe('change password', () => {
       session: { deleteMany: jest.fn() },
       $transaction: jest.fn(),
     };
-    const service = new AuthService(prisma as unknown as PrismaService);
-
+    
+    const service = new AuthService(prisma as unknown as PrismaService, {} as MailService);
+    
     beforeEach(async () => {
       jest.resetAllMocks();
       prisma.user.findUniqueOrThrow.mockResolvedValue({

@@ -15,13 +15,19 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   ErrorCode,
+  isLanguage,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@portfolio/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService, SESSION_MAX_AGE_MS } from './auth.service';
-import { AuthThrottlerGuard, LOGIN_LIMIT, REGISTER_LIMIT } from './auth.throttle';
+import {
+  AuthThrottlerGuard,
+  LOGIN_LIMIT,
+  REGISTER_LIMIT,
+  VERIFY_EMAIL_LIMIT,
+} from './auth.throttle';
 
 const COOKIE_NAME = 'session';
 const cookieOptions: CookieOptions = {
@@ -54,15 +60,18 @@ const setSessionCookie = (response: Response, token: string) =>
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  // Open to everyone. The new account is logged in right away.
+  // Open to everyone. The answer is always the same; the result is sent by email.
   @Post('register')
+  @HttpCode(202)
   @UseGuards(AuthThrottlerGuard)
   @Throttle(REGISTER_LIMIT)
   async register(
-    @Body() body: { email?: unknown; displayName?: unknown; password?: unknown } | undefined,
-    @Res({ passthrough: true }) response: Response,
+    @Body()
+    body:
+      | { email?: unknown; displayName?: unknown; password?: unknown; language?: unknown }
+      | undefined,
   ) {
-    const { email, displayName, password } = body ?? {};
+    const { email, displayName, password, language } = body ?? {};
     if (
       typeof email !== 'string' ||
       typeof displayName !== 'string' ||
@@ -90,9 +99,20 @@ export class AuthController {
       );
     }
 
-    const { token, user } = await this.auth.register(address, name, password);
-    setSessionCookie(response, token);
-    return user;
+    // The language of the emails. Anything unknown means English.
+    await this.auth.register(address, name, password, isLanguage(language) ? language : 'en');
+  }
+
+  @Post('verify-email')
+  @HttpCode(204)
+  @UseGuards(AuthThrottlerGuard)
+  @Throttle(VERIFY_EMAIL_LIMIT)
+  async verifyEmail(@Body() body: { email?: unknown; code?: unknown } | undefined) {
+    const { email, code } = body ?? {};
+    if (typeof email !== 'string' || typeof code !== 'string') {
+      throw badRequest('auth.missing_fields', 'email and code are required');
+    }
+    await this.auth.verifyEmail(email, code);
   }
 
   @Post('login')

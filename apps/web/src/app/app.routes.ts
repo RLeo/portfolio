@@ -4,6 +4,7 @@ import { Home } from './home/home';
 import { Login } from './login/login';
 import { Register } from './register/register';
 import { Profile } from './profile/profile';
+import { VerifyEmail } from './verify-email/verify-email';
 
 export const appRoutes: Route[] = [
   {
@@ -23,6 +24,11 @@ export const appRoutes: Route[] = [
     component: Register,
     canActivate: [guestGuard],
     title: $localize`:@@registerTitle:Register – Portfolio`,
+  },
+    {
+    path: 'verify-email',
+    component: VerifyEmail,
+    title: $localize`:@@verifyEmailTitle:Confirm email address – Portfolio`,
   },
   {
     path: 'profile',

@@ -15,7 +15,8 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.ts',
       tsConfig: './tsconfig.app.json',
-      assets: ["./src/assets"],
+      // The language files of the frontend: the API reads the texts of its emails from them.
+      assets: ["./src/assets", { input: "../web/public/i18n", glob: "*.json", output: "i18n" }],
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: true,

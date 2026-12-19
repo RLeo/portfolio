@@ -19,7 +19,7 @@ describe('Register', () => {
     const element = fixture.nativeElement as HTMLElement;
     document.body.appendChild(element); // focus() needs an attached element
     await fixture.whenStable();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     const find = <T extends HTMLElement>(selector: string) => {
       const found = element.querySelector<T>(selector);
@@ -73,26 +73,28 @@ describe('Register', () => {
     expect(find('#repeat-password').getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('creates the account and opens the start page', async () => {
+  it('sends the registration with the language and opens the page for the code', async () => {
     const { fill, send, navigate } = await render();
 
     fill();
     await send();
 
-    expect(register).toHaveBeenCalledWith('ada@example.com', 'Ada', 'a-long-password');
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(register).toHaveBeenCalledWith('ada@example.com', 'Ada', 'a-long-password', 'en');
+    expect(navigate).toHaveBeenCalledWith(['/verify-email'], {
+      queryParams: { email: 'ada@example.com' },
+    });
   });
 
-  it('announces that the email is taken', async () => {
+  it('keeps the form and shows the error when the registration fails', async () => {
     register.mockRejectedValue(
-      new HttpErrorResponse({ status: 409, error: { code: 'auth.email_taken' } }),
+      new HttpErrorResponse({ status: 429, error: { code: 'auth.too_many_requests' } }),
     );
     const { find, fill, send, navigate } = await render();
 
     fill();
     await send();
 
-    expect(find('[role=alert]').textContent).toContain('An account with this email already exists.');
+    expect(find('[role=alert]').textContent).toContain('Too many attempts');
     expect(navigate).not.toHaveBeenCalled();
   });
 });

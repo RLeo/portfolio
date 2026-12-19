@@ -37,18 +37,28 @@ describe('AuthService', () => {
     expect(await second).toEqual(user);
   });
 
-  it('keeps the user after registration', async () => {
-    const register = service.register(user.email, 'Ada', 'a-long-password');
+    it('sends the registration with the language of the emails and does not log in', async () => {
+    const register = service.register(user.email, 'Ada', 'a-long-password', 'de');
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({
       email: user.email,
       displayName: 'Ada',
       password: 'a-long-password',
+      language: 'de',
     });
-    request.flush(user);
+    request.flush(null, { status: 202, statusText: 'Accepted' });
     await register;
 
-    expect(service.user()).toEqual(user);
+    expect(service.user()).toBeNull(); // the account is usable after the confirmation
+  });
+
+  it('sends email and code of the confirmation', async () => {
+    const verify = service.verifyEmail(user.email, 'ABCDEFGHJKLM');
+    const request = http.expectOne('/api/auth/verify-email');
+    expect(request.request.body).toEqual({ email: user.email, code: 'ABCDEFGHJKLM' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    await expect(verify).resolves.toBeUndefined();
   });
 
   it('keeps the user after login and forgets it after logout', async () => {

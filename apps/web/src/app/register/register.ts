@@ -19,6 +19,7 @@ import {
 } from '@portfolio/shared';
 import { AuthService } from '../auth/auth.service';
 import { errorMessage } from '../auth/error-message';
+import { LanguageService } from '../core/language.service';
 
 @Component({
   selector: 'app-register',
@@ -29,6 +30,7 @@ import { errorMessage } from '../auth/error-message';
 export class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly language = inject(LanguageService).language;
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly minLength = PASSWORD_MIN_LENGTH;
@@ -66,8 +68,9 @@ export class Register {
       action: async () => {
         const { email, displayName, password } = this.account();
         try {
-          await this.auth.register(email, displayName, password);
-          await this.router.navigateByUrl('/');
+          await this.auth.register(email, displayName, password, this.language);
+          // The email with the code is on its way, the next page asks for the code.
+          await this.router.navigate(['/verify-email'], { queryParams: { email: email.trim() } });
         } catch (error) {
           this.error.set(errorMessage(error));
         }

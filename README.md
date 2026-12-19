@@ -30,7 +30,7 @@ libs/
 prisma/       Datenbankschema und Migrationen
 .github/
   workflows/  CI/CD-Pipeline
-compose.dev.yaml   PostgreSQL für die Entwicklung
+compose.dev.yaml   PostgreSQL und Mailpit für die Entwicklung
 prisma7.config.ts  Prisma-Konfiguration
 Dockerfile         Multi-Stage-Build für beide Apps in einem Image
 ```
@@ -45,7 +45,13 @@ Im Projektordner eine Datei `.env` anlegen (wird nicht eingecheckt):
 DATABASE_URL=postgresql://portfolio:dev@localhost:5432/portfolio
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=mindestens-12-zeichen
+APP_BASE_URL=http://localhost:4200
+MAIL_FROM=noreply@example.com
+SMTP_HOST=localhost
+SMTP_SECURITY=none
 ```
+
+Mailpit fängt in der Entwicklung alle E-Mails ab, es wird nichts verschickt. Die Mails stehen unter http://localhost:8025.
 
 Einmalig bzw. nach Änderungen an Abhängigkeiten oder Datenbankschema:
 
@@ -75,9 +81,24 @@ pnpm nx run-many -t lint test build
 
 Solange es noch keinen Benutzer gibt, legt die API beim Start einen Admin aus `ADMIN_EMAIL` und `ADMIN_PASSWORD` an.
 
-Besucher können sich selbst registrieren. Neue Konten bekommen die Rolle USER und sind sofort angemeldet; die E-Mail-Adresse wird noch nicht per Bestätigungsmail geprüft.
+Besucher können sich selbst registrieren. Neue Konten bekommen die Rolle USER und lassen sich erst nutzen, wenn die E-Mail-Adresse bestätigt ist: Die API schickt einen Code aus 12 Zeichen (24 Stunden gültig, einmal einlösbar), den man aus der Mail kopiert und auf der Seite /verify-email einfügt. Die Anmeldung geht damit ganz ohne Klick auf einen Link in einer Mail. Zusätzlich steht in der Mail ein Link, der Adresse und Code nur in die Felder einträgt. Jeder Code erlaubt 5 Fehlversuche, danach ist er gesperrt und eine neue Registrierung schickt einen neuen. In der Datenbank liegt nur der Hash des Codes (one_time_tokens).
+
+Die Registrierung antwortet immer gleich (202), egal ob die Adresse neu ist. Gehört sie schon zu einem bestätigten Konto, bekommt der Besitzer eine Info-Mail. Eine nie bestätigte Registrierung wird bei erneutem Registrieren überschrieben und bekommt einen neuen Link; das ist auch der Weg, einen verlorenen Link zu ersetzen. Die Mails gibt es auf Deutsch und Englisch, nach der Sprache der Seite bei der Registrierung.
 
 Angemeldet wird mit E-Mail und Passwort. Die Sitzung liegt in einem `HttpOnly`-Cookie und gilt 14 Tage. Passwörter werden mit Argon2id gehasht, von Sitzungs-Tokens wird nur der Hash gespeichert. Ein neues Passwort braucht 12 bis 128 Zeichen, beim Ändern werden alle anderen Sitzungen beendet.
+
+## E-Mail-Versand
+
+Die API schickt E-Mails über SMTP. Ohne diese Einstellungen startet sie nicht und nennt die fehlenden Variablen.
+
+| Variable	| Bedeutung |
+|---|---|
+| `SMTP_HOST` |	Server der Mailbox beim Hoster (Pflicht) |
+| `SMTP_PORT`	| Standard je nach SMTP_SECURITY: 465, 587 oder 1025 |
+| `SMTP_SECURITY`	| starttls (Standard, verlangt Verschlüsselung), tls (Port 465) oder none (nur Entwicklung) |
+| `SMTP_USER`, `SMTP_PASSWORD`	| Zugangsdaten, nur zusammen |
+| `MAIL_FROM`	| Absender, zum Beispiel noreply@example.com (Pflicht) |
+| `APP_BASE_URL`	| Adresse der Anwendung für die Links in den Mails (Pflicht) |
 
 ## Begrenzung von Anfragen
 
@@ -90,7 +111,8 @@ Damit die echte Adresse des Besuchers gezählt wird, muss `TRUST_PROXY` die Zahl
 | Methode | Pfad | Zweck |
 |---|---|---|
 | `GET` | `/api/health` | prüft die Datenbankverbindung |
-| `POST` | `/api/auth/register` | selbst registrieren |
+| `POST` | `/api/auth/register` | selbst registrieren, schickt die Bestätigungs-Mail (202) |
+| `POST` | `/api/auth/verify-email` | E-Mail-Adresse mit dem Code aus der Mail bestätigen (`204`) |
 | `POST` | `/api/auth/login` | anmelden |
 | `GET` | `/api/auth/me` | angemeldeten Benutzer abfragen |
 | `POST` | `/api/auth/password` | Passwort ändern |
@@ -108,7 +130,9 @@ Für Sprache und Theme gilt diese Rangfolge:
 
 Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deutschen Texte in `apps/web/public/i18n/de.json`. Die App lädt sie beim Start, ein Sprachwechsel lädt die Seite neu.
 
-Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein Sprunglink zum Inhalt, beschriftete Formularfelder und Fehlermeldungen, die Screenreader ankündigen.
+Die Sprachdatei enthält auch die Texte der E-Mails (Ids mit `mail…`). Die API kopiert die Dateien beim Build in ihr Ergebnis und liest sie beim Start; der englische Text der Mails steht in `apps/api/src/app/mail/mail.texts.ts`. Eine neue Sprache braucht deshalb nur eine Datei: `de.json` kopieren, alle Werte übersetzen (die Platzhalter `{$LINK}`, `{$HOURS}` bleiben unverändert) und die Sprache in `libs/shared/src/lib/language.ts` eintragen. Fehlt in einer Sprachdatei ein Mailtext, nimmt die API den englischen. Fehlt ein Platzhalter, startet die API nicht.
+
+Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein Sprunglink zum Inhalt, beschriftete Formularfelder und Fehlermeldungen, die von Screenreadern angesagt werden.
 
 ## Bisherige Schritte
 
@@ -140,11 +164,11 @@ Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein 
 - [x] Profilseite mit Passwortänderung
 - [x] Selbstregistrierung für Besucher
 - [x] Begrenzung der Anfragen für Registrierung und Anmeldung
+- [x] E-Mail-Versand per SMTP und Bestätigung der E-Mail-Adresse (Mailpit in der Entwicklung)
 
 ## Nächste Schritte
 
-- [ ] Prüfung der E-Mail-Adresse per Bestätigungsmail (benötigt E-Mail-Versand)
-- [ ] Passwort vergessen (benötigt E-Mail-Versand)
+- [ ] Passwort vergessen (Link per E-Mail, Versand ist vorhanden)
 - [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)
 - [ ] Sprache und Theme im Benutzerkonto speichern
 - [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt

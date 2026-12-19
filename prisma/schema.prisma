@@ -18,6 +18,10 @@ enum Role {
   ADMIN
 }
 
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+}
+
 model User {
   id           String    @id @default(uuid(7)) @db.Uuid
   email        String    @unique
@@ -28,6 +32,8 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions     Session[]
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  oneTimeTokens   OneTimeToken[]
 
   @@map("users")
 }
@@ -42,4 +48,21 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// A code from an email: it can be used once and only until it expires.
+// tokenHash holds the argon2 hash of the code, as a code is much shorter than a random token.
+model OneTimeToken {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  tokenHash String       @unique @map("token_hash")
+  purpose   TokenPurpose
+  userId    String       @map("user_id") @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime     @map("expires_at") @db.Timestamptz(3)
+  // Wrong guesses so far. A code with too many is dead, a new registration gets a new one.
+  attempts  Int          @default(0)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, purpose])
+  @@map("one_time_tokens")
 }

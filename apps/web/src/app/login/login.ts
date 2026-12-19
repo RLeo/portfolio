@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { errorMessage } from '../auth/error-message';
+import { errorCode, errorMessage } from '../auth/error-message';
 
 @Component({
   selector: 'app-login',
@@ -23,11 +23,14 @@ export class Login {
   });
 
   protected readonly error = signal('');
+  /** The password was right, but the code from the email was never entered. */
+  protected readonly needsConfirmation = signal(false);
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault(); // no page reload
     if (this.loginForm().submitting()) return; // ignore double clicks
     this.error.set('');
+    this.needsConfirmation.set(false);
 
     await submit(this.loginForm, {
       // only runs if all fields are valid
@@ -38,6 +41,7 @@ export class Login {
           await this.router.navigateByUrl('/');
         } catch (error) {
           this.error.set(errorMessage(error));
+          this.needsConfirmation.set(errorCode(error) === 'auth.email_not_verified');
         }
       },
       // move the focus to the first field with a problem

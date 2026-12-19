@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import type { CurrentUser } from '@portfolio/shared';
+import type { CurrentUser, Language } from '@portfolio/shared';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -24,9 +24,20 @@ export class AuthService {
     return this.currentUser();
   }
 
-  async register(email: string, displayName: string, password: string): Promise<void> {
-    const body = { email, displayName, password };
-    this.setUser(await firstValueFrom(this.http.post<CurrentUser>('/api/auth/register', body)));
+  /** The account can be used after the link in the confirmation email was opened. */
+  async register(
+    email: string,
+    displayName: string,
+    password: string,
+    language: Language,
+  ): Promise<void> {
+    const body = { email, displayName, password, language };
+    await firstValueFrom(this.http.post('/api/auth/register', body));
+  }
+
+  /** Confirms the address with the code from the email. */
+  async verifyEmail(email: string, code: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/verify-email', { email, code }));
   }
 
   async login(email: string, password: string): Promise<void> {

@@ -4,12 +4,18 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { AuthThrottlerGuard, LOGIN_LIMIT, REGISTER_LIMIT } from './auth.throttle';
+import { 
+  AuthThrottlerGuard, 
+  LOGIN_LIMIT, 
+  REGISTER_LIMIT, 
+  VERIFY_EMAIL_LIMIT 
+} from './auth.throttle';
+
 
 // Real HTTP requests against the real controller, only the service is replaced.
 describe('request limits', () => {
   const user = { id: '1', email: 'a@b.de', displayName: 'Ada', role: 'USER' };
-  const auth = { login: jest.fn(), register: jest.fn() };
+  const auth = { login: jest.fn(), register: jest.fn(), verifyEmail: jest.fn() };
   let app: NestExpressApplication;
   let baseUrl: string;
 
@@ -65,12 +71,20 @@ describe('request limits', () => {
   it('counts login and registration separately', async () => {
     await useUp(login, LOGIN_LIMIT.default.limit, '10.0.0.1');
 
-    expect((await register('10.0.0.1')).status).toBe(201);
+    expect((await register('10.0.0.1')).status).toBe(202);
   });
 
   it('counts every client address on its own', async () => {
     await useUp(login, LOGIN_LIMIT.default.limit, '10.0.0.1');
 
     expect((await login('10.0.0.2')).status).toBe(200);
+  });
+
+  it('blocks guessing of the confirmation code', async () => {
+    const verify = (clientIp: string) =>
+      post('verify-email', clientIp, { email: 'a@b.de', code: 'ABCDEFGHJKLM' });
+    await useUp(verify, VERIFY_EMAIL_LIMIT.default.limit, '10.0.0.1');
+
+    expect((await verify('10.0.0.1')).status).toBe(429);
   });
 });

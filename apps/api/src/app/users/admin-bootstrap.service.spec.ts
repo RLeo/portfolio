@@ -44,6 +44,7 @@ describe('AdminBootstrapService', () => {
       email: 'admin@example.com',
       displayName: 'Admin',
       role: 'ADMIN',
+      emailVerifiedAt: expect.any(Date),
     });
     await expect(verify(data.passwordHash, 'a-long-password')).resolves.toBe(true);
   });

@@ -32,6 +32,12 @@ input {
   }
 }
 
+// The code is easier to read, and to compare with the email, in a fixed-width font.
+input.code {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+
 .field-error,
 .form-error {
   color: var(--color-error);

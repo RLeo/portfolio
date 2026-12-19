@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage } from './error-message';
+import { errorCode, errorMessage } from './error-message';
 
 describe('errorMessage', () => {
   it('translates a known error code', () => {
@@ -10,6 +10,21 @@ describe('errorMessage', () => {
   it('asks to wait after too many requests', () => {
     const error = new HttpErrorResponse({ status: 429, error: { code: 'auth.too_many_requests' } });
     expect(errorMessage(error)).toContain('Too many attempts');
+  });
+
+  it.each([
+    ['auth.email_not_verified', 'not confirmed yet'],
+    ['auth.invalid_token', 'wrong, has expired or is locked'],
+  ])('translates %s', (code, text) => {
+    expect(errorMessage(new HttpErrorResponse({ status: 400, error: { code } }))).toContain(text);
+  });
+
+  it('reads the error code of the API', () => {
+    const error = new HttpErrorResponse({ status: 403, error: { code: 'auth.email_not_verified' } });
+
+    expect(errorCode(error)).toBe('auth.email_not_verified');
+    expect(errorCode(new HttpErrorResponse({ status: 500 }))).toBeUndefined();
+    expect(errorCode(new Error('boom'))).toBeUndefined();
   });
 
   it('reports an unreachable server', () => {

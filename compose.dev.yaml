@@ -9,6 +9,11 @@ services:
       POSTGRES_DB: portfolio
     volumes:
       - dev-db:/var/lib/postgresql/data
-
+  # Catches all emails of the app, so nothing is sent during development.
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP, where the app sends to
+      - "127.0.0.1:8025:8025" # web interface to read the emails
 volumes:
   dev-db:

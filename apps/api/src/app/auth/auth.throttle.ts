@@ -7,6 +7,7 @@ const MINUTE_IN_MS = 60 * 1000;
 // Per client address and per route. Attach a limit with @Throttle(...)
 // and the guard with @UseGuards(AuthThrottlerGuard).
 export const LOGIN_LIMIT = { default: { limit: 10, ttl: 15 * MINUTE_IN_MS } };
+export const VERIFY_EMAIL_LIMIT = { default: { limit: 10, ttl: 15 * MINUTE_IN_MS } };
 export const REGISTER_LIMIT = { default: { limit: 5, ttl: 60 * MINUTE_IN_MS } };
 
 /** Counts requests per client address and answers with the same error format as the rest. */

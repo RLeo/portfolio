@@ -1,8 +1,8 @@
+import { LANGUAGES, type Language } from '@portfolio/shared';
 import { createPreference } from './preference';
 
-// English is the language of the texts in the templates.
-export const LANGUAGES = ['en', 'de'] as const;
-export type Language = (typeof LANGUAGES)[number];
+// The list lives in the shared library, because the API writes emails in these languages too.
+export { LANGUAGES, type Language };
 
 /** First supported browser language, English if none matches. */
 export function detectLanguage(browserLanguages: readonly string[]): Language {

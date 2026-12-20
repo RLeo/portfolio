@@ -4,8 +4,7 @@ import {
   PASSWORD_RESET_MINUTES,
   formatVerificationCode,
 } from '@portfolio/shared';
-import { ENGLISH_MAIL_TEXTS, fillIn, MailTextId } from './mail.texts';
-import { MailTranslations } from './mail.translations';
+import { fillIn, MailTextId, MailTranslations } from './mail.translations';
 
 export const MAIL_TEMPLATES = 'MAIL_TEMPLATES';
 
@@ -23,9 +22,8 @@ export interface MailTemplates {
 
 // Plain text only: every mail program shows it and screen readers read it well.
 export function createMailTemplates(translations: MailTranslations): MailTemplates {
-  // A text that is missing in the language file falls back to English.
   const text = (language: Language, id: MailTextId, values: Record<string, string> = {}) =>
-    fillIn(translations[language]?.[id] ?? ENGLISH_MAIL_TEXTS[id], values);
+    fillIn(translations[language][id], values);
 
   return {
     verificationMail: (language, code, link) => ({

@@ -1,14 +1,18 @@
-// apps/api/src/app/mail/mail.service.spec.ts
+import { join } from 'node:path';
 import { createTransport } from 'nodemailer';
 import { MailConfig } from './mail.config';
 import { MailService } from './mail.service';
 import { createMailTemplates } from './mail.templates';
+import { loadMailTranslations } from './mail.translations';
 
 jest.mock('nodemailer');
 
 describe('MailService', () => {
   const sendMail = jest.fn();
-  const templates = createMailTemplates({});
+  // The real language files, like in the running API.
+  const templates = createMailTemplates(
+    loadMailTranslations(join(__dirname, '../../../../web/public/i18n')),
+  );
   const config: MailConfig = {
     host: 'smtp.example.com',
     port: 587,

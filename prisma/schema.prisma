@@ -24,17 +24,18 @@ enum TokenPurpose {
 }
 
 model User {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  displayName  String    @map("display_name")
-  role         Role      @default(USER)
-  isActive     Boolean   @default(true) @map("is_active")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  sessions     Session[]
+  id              String    @id @default(uuid(7)) @db.Uuid
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  displayName     String    @map("display_name")
+  role            Role      @default(USER)
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions        Session[]
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
   oneTimeTokens   OneTimeToken[]
+  instruments     Instrument[]
 
   @@map("users")
 }
@@ -66,4 +67,64 @@ model OneTimeToken {
 
   @@index([userId, purpose])
   @@map("one_time_tokens")
+}
+
+// Kind of security: a single company share or an exchange-traded fund
+enum InstrumentType {
+  STOCK
+  ETF
+}
+
+// Direction of a transaction
+enum TransactionSide {
+  BUY
+  SELL
+}
+
+// How a purchase came about; only set for BUY transactions
+enum PurchaseKind {
+  PURCHASE
+  SAVINGS_PLAN
+  REINVESTMENT
+  SAVEBACK
+}
+
+// A security owned by one user. The holdings are calculated from its transactions.
+model Instrument {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  ownerId      String         @map("owner_id") @db.Uuid
+  owner        User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  type         InstrumentType
+  symbol       String?
+  isin         String?
+  transactions Transaction[]
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // One user cannot have the same ISIN twice (several rows without ISIN are allowed).
+  // The unique key also speeds up lookups by owner, so no extra index is needed.
+  @@unique([ownerId, isin])
+  @@map("instruments")
+}
+
+// A single buy or sell of an instrument
+model Transaction {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  instrumentId String          @map("instrument_id") @db.Uuid
+  instrument   Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  side         TransactionSide
+  purchaseKind PurchaseKind?   @map("purchase_kind")
+  tradeDate    DateTime        @map("trade_date") @db.Date
+  quantity     Decimal         @db.Decimal(18, 6) // fractions allowed (savings plans)
+  pricePerUnit Decimal         @map("price_per_unit") @db.Decimal(18, 6)
+  currency     String          @db.VarChar(3) // ISO 4217 code, e.g. EUR
+  fees         Decimal         @default(0) @db.Decimal(18, 6) // same currency as the price
+  venue        String? // exchange or broker
+  notes        String?
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([instrumentId, tradeDate])
+  @@map("transactions")
 }

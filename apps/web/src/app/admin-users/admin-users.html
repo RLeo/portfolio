@@ -1,0 +1,132 @@
+<h1 #heading id="users-heading" tabindex="-1" i18n="@@adminUsersHeading">Users</h1>
+
+<p class="form-error" role="alert">{{ error() }}</p>
+
+<p role="status">
+  @if (loading()) {
+    <ng-container i18n="@@usersLoading">Loading users…</ng-container>
+  } @else {
+    {{ message() }}
+  }
+</p>
+
+@if (loadFailed()) {
+  <button type="button" class="button" (click)="load()" i18n="@@retryLoad">Try again</button>
+}
+
+@if (!loading() && !loadFailed()) {
+  <!-- Focusable, so that keyboard users can scroll the table sideways on small screens. -->
+  <div class="table-wrapper" role="region" tabindex="0" aria-labelledby="users-heading">
+    <table aria-labelledby="users-heading">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@columnName">Name</th>
+          <th scope="col" i18n="@@columnEmail">Email</th>
+          <th scope="col" i18n="@@columnRole">Role</th>
+          <th scope="col" i18n="@@columnEmailStatus">Email confirmation</th>
+          <th scope="col" i18n="@@columnActions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <th scope="row">{{ user.displayName }}</th>
+            <td [id]="'user-email-' + user.id">{{ user.email }}</td>
+            <td>
+              @if (user.role === 'ADMIN') {
+                <ng-container i18n="@@roleAdmin">Admin</ng-container>
+              } @else {
+                <ng-container i18n="@@roleUser">User</ng-container>
+              }
+            </td>
+            <td>
+              <!-- The status is written out, not only shown by a color or an icon. -->
+              <!-- &ngsp; keeps the space between the text and the date. -->
+              @if (user.emailVerifiedAt) {
+                <span i18n="@@statusConfirmedOn">Confirmed on</span>&ngsp;
+                <time [attr.datetime]="user.emailVerifiedAt">{{
+                  user.emailVerifiedAt | date: 'medium'
+                }}</time>
+              } @else if (!user.verificationCodeExpiresAt) {
+                <span i18n="@@statusNoCode">Not confirmed, no code open</span>
+              } @else if (isExpired(user.verificationCodeExpiresAt)) {
+                <span i18n="@@statusCodeExpired">Not confirmed, code expired on</span>&ngsp;
+                <time [attr.datetime]="user.verificationCodeExpiresAt">{{
+                  user.verificationCodeExpiresAt | date: 'medium'
+                }}</time>
+              } @else {
+                <span i18n="@@statusCodeValid">Not confirmed, code valid until</span>&ngsp;
+                <time [attr.datetime]="user.verificationCodeExpiresAt">{{
+                  user.verificationCodeExpiresAt | date: 'medium'
+                }}</time>
+              }
+            </td>
+            <td>
+              <div class="actions">
+                @if (isOwnAccount(user)) {
+                  <span i18n="@@yourAccount">Your account</span>
+                } @else if (confirmingId() === user.id) {
+                  <div
+                    class="actions"
+                    role="group"
+                    [attr.aria-labelledby]="'confirm-' + user.id"
+                    (keydown.escape)="cancelDelete(user.id)"
+                  >
+                    <span [id]="'confirm-' + user.id" i18n="@@deleteConfirm">
+                      Delete this user permanently?
+                    </span>
+                    <button
+                      type="button"
+                      class="button danger"
+                      [attr.aria-disabled]="busy()"
+                      [attr.aria-describedby]="'user-email-' + user.id"
+                      (click)="confirmDelete(user)"
+                      i18n="@@deleteConfirmYes"
+                    >
+                      Yes, delete
+                    </button>
+                    <button
+                      type="button"
+                      class="button secondary"
+                      data-cancel
+                      (click)="cancelDelete(user.id)"
+                      i18n="@@cancel"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                } @else {
+                  <!-- The email in the neighbouring cell tells screen readers which user it is. -->
+                  <button
+                    type="button"
+                    class="button secondary"
+                    [attr.aria-disabled]="busy()"
+                    [attr.aria-describedby]="'user-email-' + user.id"
+                    (click)="toggleRole(user)"
+                  >
+                    @if (user.role === 'ADMIN') {
+                      <ng-container i18n="@@makeUser">Make user</ng-container>
+                    } @else {
+                      <ng-container i18n="@@makeAdmin">Make admin</ng-container>
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    class="button danger"
+                    [id]="'delete-' + user.id"
+                    [attr.aria-disabled]="busy()"
+                    [attr.aria-describedby]="'user-email-' + user.id"
+                    (click)="askToDelete(user)"
+                    i18n="@@deleteUser"
+                  >
+                    Delete
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

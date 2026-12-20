@@ -77,6 +77,11 @@ export class AuthService {
     }
   }
 
+  /** Forgets the user, e.g. after the API answered 401 because the session has expired. */
+  markLoggedOut(): void {
+    this.setUser(null);
+  }
+
   private setUser(user: CurrentUser | null): void {
     this.currentUser.set(user);
     this.sessionChecked = true;

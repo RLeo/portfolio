@@ -11,8 +11,8 @@ describe('Header', () => {
     document.cookie = 'theme=; path=/; max-age=0';
   };
   const reload = vi.fn();
-  const user = signal<{ displayName: string } | null>(null);
-
+  const user = signal<{ displayName: string; role?: 'USER' | 'ADMIN' } | null>(null);
+  
   beforeEach(() => {
     clearCookies();
     user.set(null);
@@ -76,6 +76,17 @@ describe('Header', () => {
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(element.querySelector('a[href="/profile"]')).not.toBeNull();
+  });
+
+  it('shows the link to the user administration only to admins', async () => {
+    user.set({ displayName: 'Ada', role: 'USER' });
+    const { element } = await render();
+    expect(element.querySelector('a[href="/admin/users"]')).toBeNull();
+
+    user.set({ displayName: 'Ada', role: 'ADMIN' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(element.querySelector('a[href="/admin/users"]')).not.toBeNull();
   });
 
   it('labels both selects', async () => {

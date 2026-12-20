@@ -17,3 +17,12 @@ export const guestGuard: CanActivateFn = async () => {
   const router = inject(Router);
   return (await auth.restoreSession()) ? router.createUrlTree(['/']) : true;
 };
+
+/** Only for logged-in admins. Other users are sent to the start page. */
+export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const user = await auth.restoreSession();
+  if (!user) return router.createUrlTree(['/login']);
+  return user.role === 'ADMIN' ? true : router.createUrlTree(['/']);
+};

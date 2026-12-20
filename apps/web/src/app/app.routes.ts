@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
-import { authGuard, guestGuard } from './auth/auth.guards';
+import { adminGuard, authGuard, guestGuard } from './auth/auth.guards';
+import { AdminUsers } from './admin-users/admin-users';
 import { Home } from './home/home';
 import { Login } from './login/login';
 import { Register } from './register/register';
@@ -49,6 +50,12 @@ export const appRoutes: Route[] = [
     component: Profile,
     canActivate: [authGuard],
     title: $localize`:@@profileTitle:Profile – Portfolio`,
+  },
+  {
+    path: 'admin/users',
+    component: AdminUsers,
+    canActivate: [adminGuard],
+    title: $localize`:@@adminUsersTitle:Users – Portfolio`,
   },
   { path: '**', redirectTo: '' },
 ];

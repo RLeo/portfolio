@@ -18,6 +18,15 @@
         i18n="@@navProfile"
         >Profile</a
       >
+      @if (auth.user()?.role === 'ADMIN') {
+        <a
+          routerLink="/admin/users"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          i18n="@@navUsers"
+          >Users</a
+        >
+      }
     </nav>
   }
 

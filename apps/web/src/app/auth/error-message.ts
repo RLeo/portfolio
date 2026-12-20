@@ -12,6 +12,11 @@ export function errorCode(error: unknown): ErrorCode | undefined {
 export function errorMessage(error: unknown): string {
   // The compiler complains here if a new ErrorCode has no text yet.
   const texts: Record<ErrorCode, string> = {
+    'admin.cannot_modify_self': $localize`:@@errorCannotModifySelf:You cannot change or delete your own account.`,
+    'admin.invalid_role': $localize`:@@errorInvalidRole:The role is not valid.`,
+    'admin.last_admin': $localize`:@@errorLastAdmin:The last remaining admin cannot be removed or demoted.`,
+    'admin.user_not_found': $localize`:@@errorUserNotFound:This user does not exist any more.`,
+    'auth.forbidden': $localize`:@@errorForbidden:You need admin rights for this.`,
     'auth.email_not_verified': $localize`:@@errorEmailNotVerified:Your email address is not confirmed yet. Enter the code from the email we sent you, or register again to get a new one.`,
     'auth.invalid_display_name': $localize`:@@errorInvalidDisplayName:The name is empty or too long.`,
     'auth.invalid_email': $localize`:@@errorInvalidEmail:The email address is not valid.`,

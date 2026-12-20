@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+// The table scrolls inside this box, so the page itself never scrolls sideways.
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--color-surface);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.button.secondary {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button.danger {
+  background: var(--color-error);
+  color: var(--color-on-accent);
+}

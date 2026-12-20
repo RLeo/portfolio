@@ -15,6 +15,10 @@ describe('errorMessage', () => {
   it.each([
     ['auth.email_not_verified', 'not confirmed yet'],
     ['auth.invalid_token', 'wrong, has expired or is locked'],
+    ['auth.forbidden', 'need admin rights'],
+    ['admin.cannot_modify_self', 'your own account'],
+    ['admin.last_admin', 'last remaining admin'],
+    ['admin.user_not_found', 'does not exist any more'],
   ])('translates %s', (code, text) => {
     expect(errorMessage(new HttpErrorResponse({ status: 400, error: { code } }))).toContain(text);
   });

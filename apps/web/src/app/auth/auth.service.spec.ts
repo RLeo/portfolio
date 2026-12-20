@@ -97,4 +97,15 @@ describe('AuthService', () => {
     await logout;
     expect(service.user()).toBeNull();
   });
+  
+  it('forgets the user without asking the API again', async () => {
+    const first = service.restoreSession();
+    http.expectOne('/api/auth/me').flush(user);
+    await first;
+
+    service.markLoggedOut();
+
+    expect(service.user()).toBeNull();
+    expect(await service.restoreSession()).toBeNull(); // no new request, see http.verify()
+  });
 });

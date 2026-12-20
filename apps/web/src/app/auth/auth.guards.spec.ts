@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
-import { authGuard, guestGuard } from './auth.guards';
+import { adminGuard, authGuard, guestGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('auth guards', () => {
-  async function run(guard: CanActivateFn, loggedIn: boolean) {
-    const restoreSession = async () => (loggedIn ? { id: '1' } : null);
+  type TestUser = { id: string; role: 'USER' | 'ADMIN' } | null;
+
+  async function run(guard: CanActivateFn, user: TestUser) {
+    const restoreSession = async () => user;
     TestBed.configureTestingModule({
       providers: [{ provide: AuthService, useValue: { restoreSession } }],
     });
@@ -17,19 +19,34 @@ describe('auth guards', () => {
     return result === true ? true : TestBed.inject(Router).serializeUrl(result as never);
   }
 
+  const normalUser: TestUser = { id: '1', role: 'USER' };
+  const admin: TestUser = { id: '2', role: 'ADMIN' };
+
   it('authGuard lets users pass', async () => {
-    expect(await run(authGuard, true)).toBe(true);
+    expect(await run(authGuard, normalUser)).toBe(true);
   });
 
   it('authGuard sends visitors to the login page', async () => {
-    expect(await run(authGuard, false)).toBe('/login');
+    expect(await run(authGuard, null)).toBe('/login');
   });
 
   it('guestGuard lets visitors pass', async () => {
-    expect(await run(guestGuard, false)).toBe(true);
+    expect(await run(guestGuard, null)).toBe(true);
   });
 
   it('guestGuard sends users to the start page', async () => {
-    expect(await run(guestGuard, true)).toBe('/');
+    expect(await run(guestGuard, normalUser)).toBe('/');
+  });
+
+  it('adminGuard lets admins pass', async () => {
+    expect(await run(adminGuard, admin)).toBe(true);
+  });
+
+  it('adminGuard sends normal users to the start page', async () => {
+    expect(await run(adminGuard, normalUser)).toBe('/');
+  });
+
+  it('adminGuard sends visitors to the login page', async () => {
+    expect(await run(adminGuard, null)).toBe('/login');
   });
 });

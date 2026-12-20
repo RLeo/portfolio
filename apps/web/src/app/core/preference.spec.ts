@@ -5,7 +5,7 @@ const create = () => createPreference(document, 'test', ['a', 'b', 'c'] as const
 describe('createPreference', () => {
   afterEach(() => (document.cookie = 'test=; path=/; max-age=0'));
 
-  it('uses the fallback without cookie and user setting', () => {
+  it('uses the fallback without a cookie', () => {
     expect(create().value()).toBe('a');
   });
 
@@ -15,28 +15,17 @@ describe('createPreference', () => {
     expect(create().value()).toBe('b');
   });
 
+  it('changes the value at once after a choice', () => {
+    const preference = create();
+
+    preference.select('c');
+
+    expect(preference.value()).toBe('c');
+  });
+
   it('ignores unknown cookie values', () => {
     document.cookie = 'test=hacked; path=/';
 
     expect(create().value()).toBe('a');
-  });
-
-  it('uses the user setting without a cookie until logout', () => {
-    const preference = create();
-
-    preference.setUserValue('c');
-    expect(preference.value()).toBe('c');
-
-    preference.setUserValue(null);
-    expect(preference.value()).toBe('a');
-  });
-
-  it('prefers the cookie over the user setting', () => {
-    const preference = create();
-    preference.select('b');
-
-    preference.setUserValue('c');
-
-    expect(preference.value()).toBe('b');
   });
 });

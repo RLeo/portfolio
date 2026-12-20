@@ -4,7 +4,7 @@ const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
 /**
  * A UI setting with this priority:
- * cookie (choice for this browser) > user account > fallback (browser / OS).
+ * cookie (choice for this browser) > fallback (browser / OS).
  */
 export function createPreference<T extends string>(
   document: Document,
@@ -13,20 +13,14 @@ export function createPreference<T extends string>(
   fallback: T,
 ) {
   const cookie = signal(readCookie(document, cookieName, allowed));
-  const user = signal<T | null>(null);
 
   return {
-    value: computed(() => cookie() ?? user() ?? fallback),
+    value: computed(() => cookie() ?? fallback),
 
     /** Manual choice for this browser. */
     select(next: T): void {
       document.cookie = `${cookieName}=${next}; path=/; max-age=${ONE_YEAR_IN_SECONDS}; SameSite=Lax`;
       cookie.set(next);
-    },
-
-    /** Account default: call after login, and with null after logout. */
-    setUserValue(next: T | null): void {
-      user.set(next);
     },
   };
 }

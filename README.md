@@ -129,12 +129,11 @@ Fehlerantworten enthalten einen `code` (siehe `libs/shared`), den das Frontend �
 Für Sprache und Theme gilt diese Rangfolge:
 
 1. Manuelle Wahl in diesem Browser (Cookie)
-2. Einstellung im Benutzerkonto (noch nicht umgesetzt)
-3. Vorgabe von Browser bzw. Betriebssystem
+2. Vorgabe von Browser bzw. Betriebssystem
 
-Die Sprachen sind Englisch und Deutsch. Englisch steht direkt im Code, die deutschen Texte in `apps/web/public/i18n/de.json`. Die App lädt sie beim Start, ein Sprachwechsel lädt die Seite neu.
+Die Sprachen sind Englisch und Deutsch. Die Texte stehen in `apps/web/public/i18n/en.json` und `de.json` (je eine Datei pro Sprache). Die App lädt die Datei beim Start, ein Sprachwechsel lädt die Seite neu. Im Code der Seiten bleibt der englische Text stehen, das macht ihn leichter lesbar. Die Sprachdatei überschreibt ihn aber, und nur sie wird gepflegt.
 
-Die Sprachdatei enthält auch die Texte der E-Mails (Ids mit `mail…`). Die API kopiert die Dateien beim Build in ihr Ergebnis und liest sie beim Start; der englische Text der Mails steht in `apps/api/src/app/mail/mail.texts.ts`. Eine neue Sprache braucht deshalb nur eine Datei: `de.json` kopieren, alle Werte übersetzen (die Platzhalter `{$LINK}`, `{$HOURS}` bleiben unverändert) und die Sprache in `libs/shared/src/lib/language.ts` eintragen. Fehlt in einer Sprachdatei ein Mailtext, nimmt die API den englischen. Fehlt ein Platzhalter, startet die API nicht.
+Die Sprachdateien enthalten auch die Texte der E-Mails (Ids mit `mail…`). Die API kopiert die Dateien beim Build in ihr Ergebnis und liest sie beim Start; die Liste der Mail-Texte mit ihren Platzhaltern steht in `apps/api/src/app/mail/mail.translations.ts`. Eine neue Sprache braucht deshalb nur eine Datei: `en.json` kopieren, alle Werte übersetzen (die Platzhalter `{$LINK}`, `{$HOURS}` bleiben unverändert) und die Sprache in `libs/shared/src/lib/language.ts` eintragen. Fehlt in einer Sprachdatei ein Mail-Text oder ein Platzhalter, startet die API nicht.
 
 Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein Sprunglink zum Inhalt, beschriftete Formularfelder und Fehlermeldungen, die von Screenreadern angesagt werden.
 
@@ -170,10 +169,8 @@ Zur Barrierefreiheit gehören: Bedienung per Tastatur mit sichtbarem Fokus, ein 
 - [x] Begrenzung der Anfragen für Registrierung und Anmeldung
 - [x] E-Mail-Versand per SMTP und Bestätigung der E-Mail-Adresse (Mailpit in der Entwicklung)
 - [x] Passwort vergessen: Code per E-Mail, neues Passwort auf `/reset-password`
+- [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)
 
 ## Nächste Schritte
 
-- [ ] User-Administration für Admins (Benutzer löschen, Rolle ändern)
-- [ ] Sprache und Theme im Benutzerkonto speichern
-- [ ] Profilseite mit Hinweis, wenn die Browser-Wahl die Konto-Einstellung überbrückt
 - [ ] E2E-Tests mit Playwright

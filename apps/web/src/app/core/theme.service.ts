@@ -24,8 +24,4 @@ export class ThemeService {
   select(theme: Theme): void {
     this.preference.select(theme);
   }
-
-  setUserTheme(theme: Theme | null): void {
-    this.preference.setUserValue(theme);
-  }
 }

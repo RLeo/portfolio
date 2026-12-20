@@ -31,21 +31,14 @@ import {
   RESET_PASSWORD_LIMIT,
   VERIFY_EMAIL_LIMIT,
 } from './auth.throttle';
+import { COOKIE_NAME, readToken } from './session-cookie';
 
-const COOKIE_NAME = 'session';
 const cookieOptions: CookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
   secure: process.env['NODE_ENV'] === 'production',
   path: '/',
 };
-
-const readToken = (request: Request) =>
-  request.headers.cookie
-    ?.split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${COOKIE_NAME}=`))
-    ?.slice(COOKIE_NAME.length + 1);
 
 // Deliberately simple: only a confirmation email could prove that an address exists.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/;

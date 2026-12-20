@@ -1,5 +1,10 @@
 export type ErrorCode =
+  | 'admin.cannot_modify_self'
+  | 'admin.invalid_role'
+  | 'admin.last_admin'
+  | 'admin.user_not_found'
   | 'auth.email_not_verified'
+  | 'auth.forbidden'
   | 'auth.invalid_credentials'
   | 'auth.invalid_display_name'
   | 'auth.invalid_email'

@@ -7,3 +7,4 @@ export * from './lib/language';
 export * from './lib/email-verification';
 export * from './lib/verification-code';
 export * from './lib/password-reset';
+export * from './lib/admin-user';
